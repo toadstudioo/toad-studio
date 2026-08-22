@@ -1,0 +1,2091 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="system">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+  <title>Toad Studio — Visual Ergonomics & Spatial Cognitive Instruments</title>
+  <meta name="title" content="Toad Studio — Visual Ergonomics & Spatial Cognitive Instruments">
+  <meta name="description" content="A sensory-first productivity cockpit for ADHD. Features mathematically calibrated Orbit Day Dial, Now & Next Deck, Focus Breathing, and Live Audio Synthesizers.">
+
+  <style>
+    /* ==========================================================================
+       1. DESIGN TOKENS & SYSTEM VARIABLES
+       ========================================================================== */
+    :root {
+      --font-sans: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif;
+      --font-mono: "SF Mono", "Cascadia Code", "Consolas", monospace;
+
+      --radius-sm: 8px;
+      --radius-md: 14px;
+      --radius-lg: 22px;
+      --radius-xl: 32px;
+      --radius-full: 9999px;
+
+      --transition-fast: 0.15s ease;
+      --transition-smooth: 0.28s cubic-bezier(0.16, 1, 0.3, 1);
+
+      /* TOAD STUDIO BRAND PALETTE */
+      --toad-green: #1b7a4b;
+      --toad-green-light: #e6f4ec;
+      --toad-green-dark: #125735;
+
+      /* LIGHT PASTEL PALETTE */
+      --bg-canvas: #f8f6f0;
+      --bg-surface: #ffffff;
+      --bg-subtle: #f0ece1;
+      --bg-elevated: #ffffff;
+
+      --border-subtle: #e6dfd3;
+      --border-strong: #c8bea9;
+
+      --text-main: #2b302a;
+      --text-muted: #6e756c;
+      --text-faint: #a2a89f;
+
+      --accent-orbit: #3b7a94;
+      --accent-orbit-soft: #e0eef3;
+      --accent-deck: #1b7a4b;
+      --accent-deck-soft: #e6f4ec;
+      --accent-timer: #b86b77;
+      --accent-timer-soft: #f7e8ea;
+      --accent-breath: #568266;
+      --accent-breath-soft: #e2ede5;
+      --accent-audio: #8d6e63;
+      --accent-audio-soft: #f3ece8;
+
+      --shadow-ambient: 0 10px 30px rgba(90, 80, 65, 0.05);
+      --shadow-card: 0 4px 20px rgba(90, 80, 65, 0.07);
+      --shadow-float: 0 14px 40px rgba(90, 80, 65, 0.12);
+    }
+
+    /* SYSTEM DARK MODE */
+    @media (prefers-color-scheme: dark) {
+      :root:not([data-theme="light"]) {
+        --bg-canvas: #121514;
+        --bg-surface: #1a1e1c;
+        --bg-subtle: #242926;
+        --bg-elevated: #1f2421;
+        --border-subtle: #2d3430;
+        --border-strong: #444e49;
+        --text-main: #eaece8;
+        --text-muted: #9aa29b;
+        --text-faint: #5e6660;
+        --shadow-ambient: 0 10px 30px rgba(0, 0, 0, 0.35);
+        --shadow-card: 0 4px 20px rgba(0, 0, 0, 0.45);
+        --shadow-float: 0 14px 40px rgba(0, 0, 0, 0.6);
+      }
+    }
+
+    [data-theme="dark"] {
+      --bg-canvas: #121514;
+      --bg-surface: #1a1e1c;
+      --bg-subtle: #242926;
+      --bg-elevated: #1f2421;
+      --border-subtle: #2d3430;
+      --border-strong: #444e49;
+      --text-main: #eaece8;
+      --text-muted: #9aa29b;
+      --text-faint: #5e6660;
+      --accent-orbit-soft: #19272e;
+      --accent-deck-soft: #142a1e;
+      --accent-timer-soft: #2e1d21;
+      --accent-breath-soft: #15261b;
+      --accent-audio-soft: #26211f;
+    }
+
+    [data-theme="light"] {
+      --bg-canvas: #f8f6f0;
+      --bg-surface: #ffffff;
+      --bg-subtle: #f0ece1;
+      --bg-elevated: #ffffff;
+      --border-subtle: #e6dfd3;
+      --border-strong: #c8bea9;
+      --text-main: #2b302a;
+      --text-muted: #6e756c;
+      --text-faint: #a2a89f;
+      --accent-orbit-soft: #e0eef3;
+      --accent-deck-soft: #e6f4ec;
+      --accent-timer-soft: #f7e8ea;
+      --accent-breath-soft: #e2ede5;
+      --accent-audio-soft: #f3ece8;
+    }
+
+    /* ==========================================================================
+       2. BASE RULES
+       ========================================================================== */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      min-height: 100vh;
+      font-family: var(--font-sans);
+      background-color: var(--bg-canvas);
+      color: var(--text-main);
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+      transition: background-color var(--transition-smooth), color var(--transition-smooth);
+    }
+    button, input, select, textarea { font: inherit; color: inherit; border: none; background: none; }
+    button { cursor: pointer; user-select: none; }
+    
+    @keyframes pulse-alarm {
+      0% { transform: scale(1); filter: brightness(1); }
+      50% { transform: scale(1.08); filter: brightness(1.2); }
+      100% { transform: scale(1); filter: brightness(1); }
+    }
+
+    /* ==========================================================================
+       3. SITE HEADER & NAVIGATION
+       ========================================================================== */
+    .site-header {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      background: var(--bg-surface);
+      border-bottom: 1px solid var(--border-subtle);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0.75rem 2rem;
+      box-shadow: var(--shadow-ambient);
+    }
+    .brand { display: flex; align-items: center; gap: 0.75rem; cursor: pointer; }
+    .brand-logo-frame {
+      width: 44px; height: 44px;
+      border-radius: var(--radius-sm);
+      overflow: hidden; display: flex; align-items: center; justify-content: center;
+      background: var(--toad-green); flex-shrink: 0;
+      box-shadow: 0 2px 8px rgba(27, 122, 75, 0.3);
+    }
+    .brand-logo-svg { width: 100%; height: 100%; display: block; }
+    .brand-title { font-weight: 800; font-size: 1.25rem; letter-spacing: -0.02em; color: var(--text-main); }
+    
+    .nav-pill-group {
+      display: flex; align-items: center; gap: 0.35rem;
+      background: var(--bg-subtle); padding: 0.3rem; border-radius: var(--radius-full); flex-wrap: wrap;
+    }
+    .nav-tab {
+      padding: 0.45rem 1.05rem; border-radius: var(--radius-full);
+      font-size: 0.88rem; font-weight: 600; color: var(--text-muted); transition: var(--transition-fast);
+    }
+    .nav-tab:hover { color: var(--text-main); }
+    .nav-tab.active { background: var(--bg-surface); color: var(--text-main); box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05); }
+    
+    .header-controls { display: flex; align-items: center; gap: 0.65rem; }
+    .btn-icon-pill {
+      background: var(--bg-subtle); border: 1px solid var(--border-subtle);
+      padding: 0.45rem 0.9rem; border-radius: var(--radius-full);
+      font-size: 0.85rem; font-weight: 600; display: inline-flex; align-items: center; gap: 0.4rem;
+      transition: var(--transition-fast);
+    }
+    .btn-icon-pill:hover { border-color: var(--border-strong); background: var(--bg-surface); }
+
+    /* ==========================================================================
+       4. VIEWPORT & SPA STAGE
+       ========================================================================== */
+    .app-shell { max-width: 1040px; margin: 0 auto; padding: 2.5rem 1.5rem 5rem; }
+    .page-stage { display: none; animation: fadeIn 0.25s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+    .page-stage.active { display: block; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+    
+    .instruction-text {
+      background: var(--bg-subtle);
+      border-left: 3px solid var(--toad-green);
+      padding: 1rem 1.25rem;
+      border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+      color: var(--text-muted);
+      font-size: 0.95rem;
+      line-height: 1.5;
+      margin-bottom: 2rem;
+      max-width: 760px;
+    }
+    .instruction-text strong { color: var(--text-main); font-weight: 800; }
+
+    /* ==========================================================================
+       5. HOME OVERVIEW
+       ========================================================================== */
+    .hero-box { text-align: center; padding: 3rem 1rem 3.5rem; }
+    .kicker {
+      display: inline-block; padding: 0.3rem 0.85rem; border-radius: var(--radius-full);
+      background: var(--accent-deck-soft); color: var(--accent-deck);
+      font-size: 0.8rem; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; margin-bottom: 1.25rem;
+    }
+    .hero-h1 { font-size: clamp(2.2rem, 4vw, 3.2rem); font-weight: 800; letter-spacing: -0.03em; line-height: 1.15; margin-bottom: 1.25rem; }
+    .hero-p { font-size: 1.15rem; color: var(--text-muted); max-width: 620px; margin: 0 auto 2.25rem; }
+    
+    .grid-tools { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 1.5rem; margin-top: 1rem; }
+    .tool-tile {
+      background: var(--bg-surface); border: 1px solid var(--border-subtle); border-radius: var(--radius-lg);
+      padding: 2rem 1.75rem; box-shadow: var(--shadow-card);
+      display: flex; flex-direction: column; justify-content: space-between; transition: var(--transition-smooth); cursor: pointer;
+    }
+    .tool-tile:hover { transform: translateY(-3px); border-color: var(--border-strong); box-shadow: var(--shadow-float); }
+
+    /* ==========================================================================
+       6. ORBIT CLOCK (OVERHAULED SPATIAL UI)
+       ========================================================================== */
+    .orbit-container {
+      background: var(--bg-surface); border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-xl); padding: 2.5rem 2rem; box-shadow: var(--shadow-card);
+      display: flex; flex-direction: column; align-items: center; position: relative;
+    }
+    .orbit-container:fullscreen {
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      width: 100vw; height: 100vh; padding: 2rem; background: var(--bg-canvas); border: none; border-radius: 0;
+    }
+    .orbit-container:fullscreen .orbit-manager-panel { display: none; }
+    
+    .orbit-header-row { width: 100%; display: flex; align-items: center; justify-content: flex-end; margin-bottom: 0.5rem; }
+    
+    .orbit-stage-wrap {
+      position: relative; 
+      width: 100%; 
+      max-width: 440px; 
+      aspect-ratio: 1.8 / 1; /* Beautiful wide aspect ratio for a semi-circle */
+      margin: 1.5rem 0 2.5rem;
+      display: flex; 
+      align-items: flex-end; 
+      justify-content: center;
+    }
+    
+    .orbit-svg-canvas { 
+      position: absolute; 
+      bottom: 0; left: 0; 
+      width: 100%; height: 100%; 
+      overflow: visible; 
+    }
+    
+    .time-slot-arc { 
+      transition: stroke 0.6s ease, opacity 0.6s ease, filter 0.6s ease; 
+    }
+    
+    .orbit-time-center {
+      position: relative;
+      z-index: 10;
+      text-align: center; 
+      pointer-events: none; 
+      display: flex; 
+      flex-direction: column; 
+      align-items: center; 
+      padding-bottom: 0.5rem; /* Lift text slightly off the flat bottom */
+    }
+
+    .orbit-celestial-icon {
+      font-size: 2rem;
+      margin-bottom: 0.25rem;
+      animation: floatIcon 4s ease-in-out infinite;
+      filter: drop-shadow(0 4px 8px rgba(0,0,0,0.15));
+    }
+
+    @keyframes floatIcon {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-4px); }
+    }
+
+    .orbit-time-digits { 
+      font-family: var(--font-mono); 
+      font-size: 3.5rem; 
+      font-weight: 800; 
+      letter-spacing: -0.05em; 
+      line-height: 1;
+      color: var(--text-main);
+      margin-bottom: 0.65rem;
+    }
+    
+    .orbit-period-badge {
+      display: inline-block; font-size: 0.82rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em;
+      padding: 0.45rem 1rem; border-radius: var(--radius-full);
+      background: var(--bg-subtle); color: var(--text-muted); transition: all 0.3s ease;
+    }
+
+    .orbit-manager-panel { width: 100%; max-width: 560px; }
+    .anchor-form-row { display: flex; gap: 0.5rem; margin-bottom: 1rem; align-items: center; }
+    
+    /* Time picker styles preserved */
+    .custom-time-picker-wrap { position: relative; flex-shrink: 0; }
+    .time-trigger-pill {
+      background: var(--bg-subtle); border: 1px solid var(--border-subtle); padding: 0.65rem 0.9rem;
+      border-radius: var(--radius-sm); font-size: 0.88rem; font-family: var(--font-mono); font-weight: 700;
+      color: var(--text-main); display: inline-flex; align-items: center; gap: 0.5rem; transition: var(--transition-fast);
+    }
+    .time-trigger-pill:hover { border-color: var(--border-strong); background: var(--bg-surface); }
+    .time-trigger-pill svg { stroke: currentColor; flex-shrink: 0; }
+    
+    .time-popover-menu {
+      position: absolute; top: calc(100% + 8px); left: 0; background: var(--bg-surface);
+      border: 1px solid var(--border-subtle); border-radius: var(--radius-md); padding: 1.25rem;
+      box-shadow: var(--shadow-float); z-index: 100; width: 280px; display: none;
+      animation: popoverFadeIn 0.2s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+    .time-popover-menu.open { display: block; }
+    .popover-header { display: flex; justify-content: space-between; align-items: center; font-size: 0.8rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-muted); margin-bottom: 1rem; }
+    .time-stepper-grid { display: flex; align-items: center; justify-content: center; gap: 0.5rem; margin-bottom: 1rem; }
+    .stepper-column { display: flex; flex-direction: column; align-items: center; gap: 0.25rem; }
+    .stepper-btn { background: var(--bg-subtle); border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); width: 44px; height: 28px; display: flex; align-items: center; justify-content: center; font-size: 0.75rem; color: var(--text-muted); transition: var(--transition-fast); }
+    .stepper-btn:hover { background: var(--bg-surface); color: var(--text-main); border-color: var(--border-strong); }
+    .digit-box { font-family: var(--font-mono); font-size: 1.5rem; font-weight: 800; color: var(--text-main); background: var(--bg-subtle); border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); width: 52px; height: 44px; display: flex; align-items: center; justify-content: center; }
+    .ampm-toggle-col { display: flex; flex-direction: column; gap: 0.35rem; margin-left: 0.25rem; }
+    .ampm-btn { background: var(--bg-subtle); border: 1px solid var(--border-subtle); padding: 0.35rem 0.55rem; border-radius: var(--radius-sm); font-size: 0.75rem; font-weight: 800; color: var(--text-muted); transition: var(--transition-fast); }
+    .ampm-btn.active { background: var(--toad-green); color: #ffffff; border-color: var(--toad-green); }
+    .time-preset-chips { display: grid; grid-template-columns: 1fr 1fr; gap: 0.35rem; margin-bottom: 0.85rem; }
+    .preset-chip { background: var(--bg-subtle); border: 1px solid var(--border-subtle); padding: 0.35rem 0.5rem; border-radius: var(--radius-sm); font-size: 0.74rem; font-weight: 600; text-align: center; color: var(--text-muted); transition: var(--transition-fast); }
+    .preset-chip:hover { background: var(--bg-surface); color: var(--text-main); border-color: var(--border-strong); }
+    
+    .text-box { flex: 1; background: var(--bg-subtle); border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: 0.65rem 0.9rem; font-size: 0.92rem; color: var(--text-main); }
+    .text-box:focus { outline: none; border-color: var(--border-strong); background: var(--bg-surface); }
+    .btn-solid { background: var(--toad-green); color: #ffffff; padding: 0.65rem 1.25rem; border-radius: var(--radius-sm); font-weight: 700; font-size: 0.9rem; transition: var(--transition-fast); }
+    .btn-solid:hover { filter: brightness(1.1); transform: translateY(-1px); }
+    
+    .orbit-anchors-list { display: flex; flex-direction: column; gap: 0.5rem; max-height: 160px; overflow-y: auto; }
+    .anchor-item { background: var(--bg-subtle); border: 1px solid var(--border-subtle); padding: 0.6rem 0.9rem; border-radius: var(--radius-md); display: flex; align-items: center; justify-content: space-between; font-size: 0.88rem; }
+
+    /* ==========================================================================
+       7. NOW & NEXT (DECK)
+       ========================================================================== */
+    .deck-viewport { width: 100%; max-width: 480px; margin: 0 auto; }
+    .deck-card-spotlight {
+      background: var(--bg-surface); border: 2px solid var(--border-subtle); border-radius: var(--radius-xl);
+      padding: 2.25rem 2rem; box-shadow: var(--shadow-float); position: relative; margin-bottom: 1.25rem; transition: transform var(--transition-smooth);
+    }
+    .deck-badge-row { display: flex; align-items: center; justify-content: space-between; margin-bottom: 1rem; }
+    .deck-badge { font-size: 0.78rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--accent-deck); background: var(--accent-deck-soft); padding: 0.25rem 0.75rem; border-radius: var(--radius-full); }
+    .task-title-editable { font-size: 1.45rem; font-weight: 800; line-height: 1.3; margin-bottom: 1.25rem; outline: none; border-bottom: 1px dashed transparent; padding-bottom: 2px; }
+    .task-title-editable:focus { border-bottom-color: var(--border-strong); }
+    .micro-steps-rack { display: flex; flex-direction: column; gap: 0.5rem; margin-bottom: 1.5rem; }
+    .step-item { display: flex; align-items: center; gap: 0.65rem; background: var(--bg-subtle); padding: 0.55rem 0.85rem; border-radius: var(--radius-sm); font-size: 0.88rem; }
+    .step-check { width: 17px; height: 17px; accent-color: var(--accent-deck); cursor: pointer; }
+    .deck-actions { display: flex; gap: 0.65rem; }
+    .btn-deck-prime { flex: 1; background: var(--accent-deck); color: #ffffff; padding: 0.75rem; border-radius: var(--radius-md); font-weight: 700; font-size: 0.95rem; transition: var(--transition-fast); }
+    .btn-deck-prime:hover:not(:disabled) { filter: brightness(1.08); }
+    .btn-deck-prime:disabled { background: var(--bg-subtle); color: var(--text-faint); border: 1px solid var(--border-subtle); cursor: not-allowed; opacity: 0.6; }
+    .btn-deck-shuffle { background: var(--bg-subtle); border: 1px solid var(--border-subtle); padding: 0.75rem 1.25rem; border-radius: var(--radius-md); font-weight: 600; font-size: 0.92rem; display: flex; align-items: center; gap: 0.4rem; transition: var(--transition-fast); }
+    .btn-deck-shuffle:hover:not(:disabled) { background: var(--bg-surface); border-color: var(--border-strong); }
+    .btn-deck-shuffle:disabled { cursor: not-allowed; opacity: 0.5; }
+    .deck-drawer-trigger { width: 100%; background: var(--bg-surface); border: 1px solid var(--border-subtle); border-radius: var(--radius-md); padding: 0.75rem 1rem; display: flex; align-items: center; justify-content: space-between; font-size: 0.88rem; font-weight: 600; color: var(--text-muted); cursor: pointer; margin-bottom: 1rem; }
+    .deck-drawer-trigger:hover { color: var(--text-main); border-color: var(--border-strong); }
+    .deck-drawer-content { display: none; background: var(--bg-surface); border: 1px solid var(--border-subtle); border-radius: var(--radius-md); padding: 1rem; margin-bottom: 1.25rem; max-height: 240px; overflow-y: auto; }
+    .deck-drawer-content.open { display: flex; flex-direction: column; gap: 0.5rem; }
+    .drawer-task-row { display: flex; align-items: center; justify-content: space-between; background: var(--bg-subtle); padding: 0.5rem 0.75rem; border-radius: var(--radius-sm); font-size: 0.85rem; }
+
+    /* ==========================================================================
+       8. FOCUS TIMER
+       ========================================================================== */
+    .timer-card-panel { background: var(--bg-surface); border: 1px solid var(--border-subtle); border-radius: var(--radius-xl); padding: 3rem 2.5rem; box-shadow: var(--shadow-card); display: flex; flex-direction: column; align-items: center; width: 100%; max-width: 640px; margin: 0 auto; }
+    .timer-mode-pills-row { display: flex; gap: 0.5rem; background: var(--bg-subtle); padding: 0.4rem; border-radius: var(--radius-full); margin-bottom: 1.5rem; width: 100%; justify-content: space-between; flex-wrap: nowrap; }
+    .btn-mode-pill { flex: 1; white-space: nowrap; padding: 0.5rem 0.75rem; border-radius: var(--radius-full); font-size: 0.84rem; font-weight: 700; color: var(--text-muted); text-align: center; transition: var(--transition-fast); }
+    .btn-mode-pill.active { background: var(--accent-timer); color: #fff; }
+    .btn-mode-pill.break-active { background: var(--toad-green); color: #fff; }
+    .timer-state-indicator { font-size: 0.85rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 0.5rem; color: var(--accent-timer); }
+    .timer-state-indicator.break { color: var(--toad-green); }
+    .timer-digits-large { font-family: var(--font-mono); font-size: clamp(4.5rem, 9vw, 6.5rem); font-weight: 800; font-variant-numeric: tabular-nums; letter-spacing: 0.08em; line-height: 1; margin-bottom: 1.25rem; }
+    .focus-noise-rack-box { width: 100%; background: var(--bg-subtle); border: 1px solid var(--border-subtle); border-radius: var(--radius-lg); padding: 0.85rem 1.25rem; margin-bottom: 1.75rem; display: flex; flex-direction: column; gap: 0.5rem; }
+    .focus-noise-label { font-size: 0.75rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-muted); display: flex; justify-content: space-between; align-items: center; }
+    .noise-pill-select-row { display: grid; grid-template-columns: repeat(5, 1fr); gap: 0.4rem; }
+    .btn-noise-chip { background: var(--bg-surface); border: 1px solid var(--border-subtle); padding: 0.45rem 0.2rem; border-radius: var(--radius-sm); font-size: 0.78rem; font-weight: 700; text-align: center; color: var(--text-muted); transition: var(--transition-fast); white-space: nowrap; }
+    .btn-noise-chip:hover { color: var(--text-main); border-color: var(--border-strong); }
+    .btn-noise-chip.selected { background: var(--toad-green); color: #fff; border-color: var(--toad-green); }
+    [data-theme="dark"] .btn-noise-chip.selected { background: #235c3c; }
+
+    /* ==========================================================================
+       9. FOCUS BREATHING
+       ========================================================================== */
+    .breath-stage-panel { background: var(--bg-surface); border: 1px solid var(--border-subtle); border-radius: var(--radius-xl); padding: 2.5rem 2rem; box-shadow: var(--shadow-card); display: flex; flex-direction: column; align-items: center; max-width: 680px; margin: 0 auto; position: relative; }
+    .breath-protocols-rack { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.5rem; width: 100%; margin-bottom: 1.5rem; }
+    .btn-protocol-card { background: var(--bg-subtle); border: 1px solid var(--border-subtle); padding: 0.75rem 0.5rem; border-radius: var(--radius-md); text-align: center; font-size: 0.8rem; font-weight: 700; color: var(--text-muted); transition: var(--transition-fast); display: flex; flex-direction: column; gap: 0.2rem; }
+    .btn-protocol-card small { font-size: 0.7rem; font-weight: 500; color: var(--text-faint); }
+    .btn-protocol-card.active { background: var(--accent-breath-soft); border-color: var(--accent-breath); color: var(--accent-breath); }
+    .breath-geometry-wrap { position: relative; width: 260px; height: 260px; margin: 1.5rem 0 1rem; display: flex; align-items: center; justify-content: center; }
+    .breath-outer-glow { position: absolute; width: 200px; height: 200px; border-radius: 50%; background: var(--accent-breath-soft); filter: blur(28px); opacity: 0.5; transition: transform 0.6s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.6s ease-out; }
+    .breath-circle { width: 140px; height: 140px; border-radius: 50%; background: radial-gradient(circle, var(--accent-breath) 0%, var(--toad-green) 100%); box-shadow: 0 12px 35px rgba(27, 122, 75, 0.28); transform: scale(0.65); transition: transform 1s cubic-bezier(0.4, 0, 0.2, 1); z-index: 2; }
+    .breath-feedback-zone { text-align: center; margin-bottom: 1.5rem; min-height: 70px; }
+    .breath-instruction-clean { font-size: 1.55rem; font-weight: 800; color: var(--text-main); margin-bottom: 0.25rem; letter-spacing: -0.02em; }
+    .breath-timer-pill { display: inline-flex; align-items: center; gap: 0.5rem; font-family: var(--font-mono); font-size: 0.85rem; font-weight: 700; color: var(--accent-breath); background: var(--accent-breath-soft); padding: 0.25rem 0.85rem; border-radius: var(--radius-full); }
+    .breath-controls-row { display: flex; align-items: center; gap: 0.75rem; width: 100%; max-width: 360px; }
+
+    /* ==========================================================================
+       10. COGNITIVE SOUND LAB
+       ========================================================================== */
+    .audio-lab-panel { background: var(--bg-surface); border: 1px solid var(--border-subtle); border-radius: var(--radius-xl); padding: 2.5rem 2rem; box-shadow: var(--shadow-card); max-width: 720px; margin: 0 auto; }
+    .audio-track-card { background: var(--bg-subtle); border: 1px solid var(--border-subtle); border-radius: var(--radius-md); padding: 1.25rem; margin-bottom: 1rem; display: flex; align-items: center; justify-content: space-between; gap: 1rem; transition: var(--transition-fast); }
+    .audio-track-card.playing { border-color: var(--toad-green); background: var(--toad-green-light); }
+    [data-theme="dark"] .audio-track-card.playing { background: #142a1e; }
+    .audio-info h3 { font-size: 1.05rem; font-weight: 700; margin-bottom: 0.2rem; }
+    .audio-info p { font-size: 0.82rem; color: var(--text-muted); }
+    .audio-controls-group { display: flex; align-items: center; gap: 0.75rem; }
+    .btn-audio-play { background: var(--bg-surface); border: 1px solid var(--border-subtle); color: var(--text-main); font-weight: 700; font-size: 0.85rem; padding: 0.5rem 1rem; border-radius: var(--radius-full); transition: var(--transition-fast); white-space: nowrap; }
+    .btn-audio-play.active { background: var(--toad-green); color: #fff; border-color: var(--toad-green); }
+    .audio-volume-slider { width: 90px; accent-color: var(--toad-green); cursor: pointer; }
+
+    /* ==========================================================================
+       11. ADHD GUIDE
+       ========================================================================== */
+    .insights-grid { display: flex; flex-direction: column; gap: 1.5rem; }
+    .insight-card { background: var(--bg-surface); border: 1px solid var(--border-subtle); border-radius: var(--radius-lg); padding: 2.5rem 2.5rem; box-shadow: var(--shadow-card); }
+    .insight-card h2 { font-size: 1.6rem; font-weight: 800; margin-bottom: 1.25rem; color: var(--text-main); letter-spacing: -0.02em; display: flex; align-items: center; gap: 0.75rem; }
+    .insight-card p { font-size: 1.05rem; color: var(--text-muted); line-height: 1.65; margin-bottom: 1.25rem; }
+    .insight-card .highlight-box { background: var(--bg-subtle); border-left: 4px solid var(--toad-green); padding: 1.25rem; border-radius: 0 var(--radius-md) var(--radius-md) 0; margin-top: 1rem; }
+    .insight-card .highlight-box p:last-child { margin-bottom: 0; }
+    .insight-card strong { color: var(--text-main); }
+    
+    /* ==========================================================================
+       12. MODALS & FOOTER
+       ========================================================================== */
+    .site-footer { border-top: 1px solid var(--border-subtle); background: var(--bg-surface); padding: 3.5rem 2rem 2.5rem; margin-top: 3rem;}
+    .footer-content { max-width: 1040px; margin: 0 auto; display: grid; grid-template-columns: 2fr 1fr 1fr; gap: 2rem; }
+    .footer-col h4 { font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-faint); margin-bottom: 0.85rem; }
+    .footer-col ul { list-style: none; display: flex; flex-direction: column; gap: 0.5rem; }
+    .footer-col button { color: var(--text-muted); font-size: 0.85rem; text-align: left; transition: var(--transition-fast); display: block; padding: 0; }
+    .footer-col button:hover { color: var(--text-main); }
+
+    @media (max-width: 768px) {
+      .site-header { padding: 0.75rem 1rem; }
+      .footer-content { grid-template-columns: 1fr 1fr; }
+      .orbit-stage-wrap { aspect-ratio: auto; height: 260px; }
+      .timer-digits-large { font-size: 4rem; }
+      .timer-mode-pills-row { flex-wrap: wrap; }
+      .noise-pill-select-row { grid-template-columns: repeat(3, 1fr); }
+      .breath-protocols-rack { grid-template-columns: 1fr 1fr; }
+      .anchor-form-row { flex-direction: column; align-items: stretch; }
+      .audio-track-card { flex-direction: column; align-items: flex-start; }
+      .audio-controls-group { width: 100%; justify-content: space-between; margin-top: 0.5rem; }
+      .insight-card { padding: 2rem 1.5rem; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- SITE HEADER -->
+  <header class="site-header">
+    <div class="brand" onclick="NavRouter.navigate('home')">
+      <div class="brand-logo-frame">
+        <svg class="brand-logo-svg" viewBox="0 0 1000 1000">
+          <rect width="1000" height="1000" fill="#1b7a4b"/>
+          <path d="M 230 400 L 660 240 L 770 310 L 770 610 L 680 620 L 680 500 L 230 670 Z" fill="#0c100e"/>
+          <path d="M 660 240 L 770 310 L 770 610 L 680 620 L 660 550 Z" fill="#ffffff"/>
+          <path d="M 230 670 L 680 500 L 770 610 L 350 750 Z" fill="#ffffff" stroke="#0c100e" stroke-width="12"/>
+          <ellipse cx="370" cy="455" rx="34" ry="34" fill="#ffffff" stroke="#0c100e" stroke-width="12"/>
+          <circle cx="376" cy="455" r="16" fill="#0c100e"/><circle cx="382" cy="449" r="5" fill="#ffffff"/>
+          <ellipse cx="515" cy="415" rx="36" ry="36" fill="#ffffff" stroke="#0c100e" stroke-width="12"/>
+          <circle cx="512" cy="415" r="18" fill="#0c100e"/><circle cx="518" cy="409" r="6" fill="#ffffff"/>
+          <path d="M 340 515 C 330 460, 530 410, 560 480 C 585 540, 680 520, 690 615 C 670 670, 540 655, 400 635 C 330 625, 330 550, 340 515 Z" fill="#ffffff" stroke="#0c100e" stroke-width="12"/>
+          <path d="M 330 515 C 330 570, 370 630, 390 630" fill="none" stroke="#0c100e" stroke-width="12" stroke-linecap="round"/>
+          <path d="M 500 520 C 560 510, 545 560, 500 590" fill="#ffffff" stroke="#0c100e" stroke-width="12" stroke-linecap="round"/>
+          <line x1="500" y1="565" x2="488" y2="605" stroke="#0c100e" stroke-width="10" stroke-linecap="round"/>
+          <path d="M 570 560 C 650 515, 690 535, 680 620 C 680 650, 640 675, 695 650" fill="#ffffff" stroke="#0c100e" stroke-width="12" stroke-linecap="round"/>
+          <rect x="270" y="625" width="60" height="68" rx="8" fill="#ffffff" stroke="#0c100e" stroke-width="10"/>
+          <path d="M 330 640 C 350 640, 350 675, 330 675" fill="none" stroke="#0c100e" stroke-width="10" stroke-linecap="round"/>
+          <polygon points="375,650 495,625 515,675 395,700" fill="#ffffff" stroke="#0c100e" stroke-width="10"/>
+        </svg>
+      </div>
+      <div class="brand-title">Toad Studio</div>
+    </div>
+
+    <nav class="nav-pill-group" aria-label="Tool Selector">
+      <button class="nav-tab active" data-tab="home" onclick="NavRouter.navigate('home')">Overview</button>
+      <button class="nav-tab" data-tab="orbit" onclick="NavRouter.navigate('orbit')">Orbit Clock</button>
+      <button class="nav-tab" data-tab="deck" onclick="NavRouter.navigate('deck')">Now & Next</button>
+      <button class="nav-tab" data-tab="timer" onclick="NavRouter.navigate('timer')">Focus Timer</button>
+      <button class="nav-tab" data-tab="breath" onclick="NavRouter.navigate('breath')">Breathing Tool</button>
+      <button class="nav-tab" data-tab="audio" onclick="NavRouter.navigate('audio')">Sound Lab</button>
+      <button class="nav-tab" data-tab="insights" onclick="NavRouter.navigate('insights')">ADHD Guide</button>
+    </nav>
+
+    <div class="header-controls">
+      <button class="btn-icon-pill" onclick="ThemeSync.toggleTheme()">◐ Theme</button>
+    </div>
+  </header>
+
+  <!-- MAIN APP CONTAINER -->
+  <main class="app-shell">
+
+    <!-- VIEW 1: HOME OVERVIEW -->
+    <section id="view-home" class="page-stage active">
+      <div class="hero-box">
+        <span class="kicker">Spatial Neurodivergent Instruments</span>
+        <h1 class="hero-h1">Spatial time. Single tasks. Somatic calm.</h1>
+        <p class="hero-p">
+          Say goodbye to complex backlogs, rigid kanban boards, and loud alarms. Toad Studio is a lightweight suite of sensory tools built exactly for how the ADHD brain works.
+        </p>
+        <div style="display: flex; justify-content: center; gap: 1rem;">
+          <button class="btn-solid" onclick="NavRouter.navigate('orbit')">Launch Workspace</button>
+          <button class="btn-icon-pill" onclick="NavRouter.navigate('breath')">🫁 Quick Calm Reset</button>
+        </div>
+      </div>
+
+      <div class="grid-tools">
+        <article class="tool-tile" onclick="NavRouter.navigate('orbit')">
+          <div>
+            <span style="font-size: 0.75rem; font-weight:700; color:var(--accent-orbit); text-transform:uppercase;">Visual Day Planner</span>
+            <h2 style="font-size: 1.4rem; font-weight:800; margin: 0.4rem 0 0.6rem;">Orbit Clock</h2>
+            <p style="font-size: 0.92rem; color:var(--text-muted); line-height: 1.5;">
+              See your entire day as a physical circle. Fixes ADHD time blindness by showing time passing visually instead of using abstract digital numbers.
+            </p>
+          </div>
+          <span style="color:var(--accent-orbit); font-weight:700; font-size:0.88rem; margin-top: 1.5rem;">Open Orbit &rarr;</span>
+        </article>
+
+        <article class="tool-tile" onclick="NavRouter.navigate('deck')">
+          <div>
+            <span style="font-size: 0.75rem; font-weight:700; color:var(--accent-deck); text-transform:uppercase;">Anti-Paralysis Tool</span>
+            <h2 style="font-size: 1.4rem; font-weight:800; margin: 0.4rem 0 0.6rem;">Now & Next</h2>
+            <p style="font-size: 0.92rem; color:var(--text-muted); line-height: 1.5;">
+              Dump your tasks, shuffle them, and see only one card at a time. Beats decision fatigue and task paralysis instantly.
+            </p>
+          </div>
+          <span style="color:var(--accent-deck); font-weight:700; font-size:0.88rem; margin-top: 1.5rem;">Open Task Deck &rarr;</span>
+        </article>
+
+        <article class="tool-tile" onclick="NavRouter.navigate('breath')">
+          <div>
+            <span style="font-size: 0.75rem; font-weight:700; color:var(--accent-breath); text-transform:uppercase;">Nervous System Reset</span>
+            <h2 style="font-size: 1.4rem; font-weight:800; margin: 0.4rem 0 0.6rem;">Focus Breathing</h2>
+            <p style="font-size: 0.92rem; color:var(--text-muted); line-height: 1.5;">
+              Simple visual breathing exercises to stop panic, beat overwhelm, and help your ADHD brain transition between tasks smoothly.
+            </p>
+          </div>
+          <span style="color:var(--accent-breath); font-weight:700; font-size:0.88rem; margin-top: 1.5rem;">Start Breathing &rarr;</span>
+        </article>
+
+        <article class="tool-tile" onclick="NavRouter.navigate('timer')">
+          <div>
+            <span style="font-size: 0.75rem; font-weight:700; color:var(--accent-timer); text-transform:uppercase;">ADHD Focus Pacer</span>
+            <h2 style="font-size: 1.4rem; font-weight:800; margin: 0.4rem 0 0.6rem;">Focus Timer</h2>
+            <p style="font-size: 0.92rem; color:var(--text-muted); line-height: 1.5;">
+              Simple work intervals equipped with instant Brown, Pink, Green, and Soft White noise generators to block out distractions.
+            </p>
+          </div>
+          <span style="color:var(--accent-timer); font-weight:700; font-size:0.88rem; margin-top: 1.5rem;">Start Focus Session &rarr;</span>
+        </article>
+      </div>
+    </section>
+
+    <!-- VIEW 2: ORBIT CLOCK -->
+    <section id="view-orbit" class="page-stage">
+      <div style="margin-bottom: 1.5rem;">
+        <h1 style="font-size: 1.8rem; font-weight: 800;">Orbit Clock — Visual Day Planner</h1>
+      </div>
+      
+      <div class="instruction-text">
+        <strong>How to use it:</strong> Your day is physically divided into 6 colored blocks. Only your current time block is bright, letting you instantly "feel" what part of the day you are in. Type a task below (e.g., "Gym at 5:00 PM") and click Anchor. When the time hits, a bell will ring to break your hyperfocus and remind you to move on.
+      </div>
+
+      <div class="orbit-container">
+        <div class="orbit-header-row">
+          <button class="btn-icon-pill" onclick="OrbitEngine.toggleFullscreen()" style="font-size: 0.82rem; gap: 0.5rem;">
+            <span>⛶</span> Full Screen
+          </button>
+        </div>
+
+        <div class="orbit-stage-wrap">
+          <!-- Perfectly proportioned viewBox to fit the thick arc and the dot -->
+          <svg class="orbit-svg-canvas" viewBox="0 0 400 230">
+            <!-- The 6 segmented paths will be drawn here by JS -->
+            <g id="orbitSlotsGroup"></g>
+            <g id="orbitAnchorNodes"></g>
+            <!-- Tracking dot (The "Now" Indicator) -->
+            <circle id="orbitSunNode" cx="40" cy="200" r="10" fill="var(--bg-surface)" stroke="var(--text-main)" stroke-width="4" style="filter: drop-shadow(0 2px 6px rgba(0,0,0,0.3)); transition: cx 0.5s linear, cy 0.5s linear;"/>
+          </svg>
+          <div class="orbit-time-center">
+            <div id="orbitCelestialIcon" class="orbit-celestial-icon">☀️</div>
+            <div id="orbitDigitalClock" class="orbit-time-digits">--:--</div>
+            <div id="orbitPhaseLabel" class="orbit-period-badge">Calibrating...</div>
+          </div>
+        </div>
+
+        <div class="orbit-manager-panel">
+          <form class="anchor-form-row" onsubmit="OrbitEngine.addAnchor(event)">
+            <input type="text" id="orbitInput" class="text-box" placeholder="What do you need to do? (e.g. Gym)..." required maxlength="50">
+            <div class="custom-time-picker-wrap" id="timePickerWrapper">
+              <button type="button" class="time-trigger-pill" id="timeTriggerBtn" onclick="ToadTimePicker.toggle(event)">
+                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                  <circle cx="12" cy="12" r="10"></circle>
+                  <polyline points="12 6 12 12 16 14"></polyline>
+                </svg>
+                <span id="timeTriggerLabel">02:30 PM</span>
+                <span style="font-size:0.65rem; opacity:0.6;">▼</span>
+              </button>
+              <div class="time-popover-menu" id="timePopoverMenu" onclick="event.stopPropagation()">
+                <div class="popover-header">
+                  <span>Set Anchor Time</span>
+                  <button type="button" onclick="ToadTimePicker.close()" style="color:var(--text-faint); font-weight:bold;">✕</button>
+                </div>
+                <div class="time-stepper-grid">
+                  <div class="stepper-column">
+                    <button type="button" class="stepper-btn" onclick="ToadTimePicker.adjustHour(1)">▲</button>
+                    <div class="digit-box" id="pickerHourVal">02</div>
+                    <button type="button" class="stepper-btn" onclick="ToadTimePicker.adjustHour(-1)">▼</button>
+                  </div>
+                  <span style="font-size:1.5rem; font-weight:800; font-family:var(--font-mono); color:var(--text-muted); margin-bottom:4px;">:</span>
+                  <div class="stepper-column">
+                    <button type="button" class="stepper-btn" onclick="ToadTimePicker.adjustMinute(5)">▲</button>
+                    <div class="digit-box" id="pickerMinuteVal">30</div>
+                    <button type="button" class="stepper-btn" onclick="ToadTimePicker.adjustMinute(-5)">▼</button>
+                  </div>
+                  <div class="ampm-toggle-col">
+                    <button type="button" class="ampm-btn" id="pickerAmBtn" onclick="ToadTimePicker.setPeriod('AM')">AM</button>
+                    <button type="button" class="ampm-btn active" id="pickerPmBtn" onclick="ToadTimePicker.setPeriod('PM')">PM</button>
+                  </div>
+                </div>
+                <div class="time-preset-chips">
+                  <button type="button" class="preset-chip" onclick="ToadTimePicker.setExact('09', '00', 'AM')">🌅 9:00 AM</button>
+                  <button type="button" class="preset-chip" onclick="ToadTimePicker.setExact('01', '00', 'PM')">☀️ 1:00 PM</button>
+                  <button type="button" class="preset-chip" onclick="ToadTimePicker.setExact('05', '00', 'PM')">🏋️ 5:00 PM</button>
+                  <button type="button" class="preset-chip" onclick="ToadTimePicker.setExact('08', '00', 'PM')">🌙 8:00 PM</button>
+                </div>
+                <button type="button" class="btn-solid" style="width:100%; padding:0.45rem; font-size:0.82rem;" onclick="ToadTimePicker.close()">Done</button>
+              </div>
+            </div>
+            <button type="submit" class="btn-solid">Anchor Task</button>
+          </form>
+          <div id="orbitAnchorsList" class="orbit-anchors-list"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- VIEW 3: NOW & NEXT DECK -->
+    <section id="view-deck" class="page-stage">
+      <div style="margin-bottom: 1.5rem;">
+        <h1 style="font-size: 1.8rem; font-weight: 800;">Now & Next — Task Spotlight</h1>
+      </div>
+
+      <div class="instruction-text">
+        <strong>How to use it:</strong> Don't stare at a huge, overwhelming to-do list. Type your tasks below to dump them into the deck. Click <em>Shuffle Deck</em> to pick a random card, eliminating decision fatigue. Focus only on the single card in front of you.
+      </div>
+
+      <div class="deck-viewport">
+        <div class="deck-card-spotlight">
+          <div class="deck-badge-row">
+            <span class="deck-badge">Active Focus</span>
+            <span id="deckCounter" style="font-size: 0.8rem; color: var(--text-muted); font-weight: 600;">Card 1 of 3</span>
+          </div>
+
+          <h2 id="activeTaskTitle" class="task-title-editable" contenteditable="true" spellcheck="false" 
+              onblur="DeckEngine.updateActiveTitle(this.innerText)"
+              onkeydown="if(event.key==='Enter'){event.preventDefault(); this.blur();}">
+            Define Website Information Architecture
+          </h2>
+
+          <div id="microStepsContainer" class="micro-steps-rack"></div>
+
+          <div class="deck-actions">
+            <button id="deckDoneBtn" class="btn-deck-prime" onclick="DeckEngine.completeActive()">✓ Mark Complete</button>
+            <button id="deckShuffleBtn" class="btn-deck-shuffle" onclick="DeckEngine.shuffle()">⚄ Shuffle Deck</button>
+          </div>
+        </div>
+
+        <button class="deck-drawer-trigger" onclick="DeckEngine.toggleDrawer()">
+          <span id="drawerStatusText">📂 View Full Stack (2 hidden)</span>
+          <span id="drawerArrow">▼</span>
+        </button>
+
+        <div id="deckDrawer" class="deck-drawer-content"></div>
+
+        <form class="input-group" onsubmit="DeckEngine.addTask(event)" style="display: flex; gap: 0.5rem;">
+          <input type="text" id="deckNewInput" class="text-box" placeholder="Dump a task into the deck..." required maxlength="80">
+          <button type="submit" class="btn-solid">Queue</button>
+        </form>
+      </div>
+    </section>
+
+    <!-- VIEW 4: FOCUS TIMER -->
+    <section id="view-timer" class="page-stage">
+      <div style="margin-bottom: 1.5rem;">
+        <h1 style="font-size: 1.8rem; font-weight: 800;">Focus Timer — Distraction Blocker</h1>
+      </div>
+      
+      <div class="instruction-text">
+        <strong>How to use it:</strong> Pick a work rhythm (like 50/10). Choose a focus sound (like Brown Noise) to instantly block out background chatter and lock in. When the timer hits zero, a gentle chime will remind you to step away and prevent burnout.
+      </div>
+
+      <div class="timer-card-panel">
+        <div class="timer-mode-pills-row">
+          <button class="btn-mode-pill active" onclick="FocusEngine.setRatio(50, 10, this)">50/10 Flow</button>
+          <button class="btn-mode-pill" onclick="FocusEngine.setRatio(25, 5, this)">25/5 Pomodoro</button>
+          <button class="btn-mode-pill" onclick="FocusEngine.setRatio(15, 3, this)">15/3 Burst</button>
+          <button class="btn-mode-pill" onclick="FocusEngine.setRatio(5, 2, this)">5m Start</button>
+        </div>
+
+        <div id="timerModeIndicator" class="timer-state-indicator">Focus Interval</div>
+        <div id="timerDisplay" class="timer-digits-large">50:00</div>
+
+        <div class="focus-noise-rack-box">
+          <div class="focus-noise-label">
+            <span>Focus Sensory Noise Spectrum</span>
+            <span id="activeNoiseTag" style="color:var(--toad-green);">Brown Noise</span>
+          </div>
+          <div class="noise-pill-select-row">
+            <button class="btn-noise-chip selected" data-noise="brown" onclick="FocusEngine.setNoise('brown', this)">🌊 Brown</button>
+            <button class="btn-noise-chip" data-noise="pink" onclick="FocusEngine.setNoise('pink', this)">🌸 Pink</button>
+            <button class="btn-noise-chip" data-noise="green" onclick="FocusEngine.setNoise('green', this)">🌿 Green</button>
+            <button class="btn-noise-chip" data-noise="white" onclick="FocusEngine.setNoise('white', this)">☁️ Soft White</button>
+            <button class="btn-noise-chip" data-noise="none" onclick="FocusEngine.setNoise('none', this)">🔇 Silent</button>
+          </div>
+        </div>
+
+        <div style="display: flex; gap: 0.75rem; width: 100%; max-width: 340px;">
+          <button id="timerToggleBtn" class="btn-solid" style="flex: 1; padding: 0.85rem;" onclick="FocusEngine.toggle()">Start Flow</button>
+          <button class="btn-icon-pill" style="padding: 0.85rem 1.25rem;" onclick="FocusEngine.reset()">Reset</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- VIEW 5: BREATHING TOOL -->
+    <section id="view-breath" class="page-stage">
+      <div style="margin-bottom: 1.5rem;">
+        <h1 style="font-size: 1.8rem; font-weight: 800;">Focus Breathing — Overwhelm Reset</h1>
+      </div>
+
+      <div class="instruction-text">
+        <strong>How to use it:</strong> Feeling overwhelmed, paralyzed, or stressed? Pick a breathing pattern below and press Start. Breathe in as the green circle grows, and breathe out as it shrinks. This is a physical trick to instantly calm your nervous system.
+      </div>
+
+      <div class="breath-stage-panel">
+        <div class="breath-protocols-rack">
+          <button class="btn-protocol-card active" data-protocol="unfreeze" onclick="BreathEngine.setProtocol('unfreeze', this)">
+            <span>⚡ Quick Calm</span>
+            <small>Deep Sigh Reset</small>
+          </button>
+          <button class="btn-protocol-card" data-protocol="box" onclick="BreathEngine.setProtocol('box', this)">
+            <span>📦 Box Breathing</span>
+            <small>Steady Focus</small>
+          </button>
+          <button class="btn-protocol-card" data-protocol="reset" onclick="BreathEngine.setProtocol('reset', this)">
+            <span>🌊 Gentle Reset</span>
+            <small>Breathe In/Out</small>
+          </button>
+          <button class="btn-protocol-card" data-protocol="coherence" onclick="BreathEngine.setProtocol('coherence', this)">
+            <span>🌿 Deep Relax</span>
+            <small>Slow Paced</small>
+          </button>
+        </div>
+
+        <div class="breath-geometry-wrap">
+          <div id="breathGlow" class="breath-outer-glow"></div>
+          <div id="breathCircle" class="breath-circle"></div>
+        </div>
+
+        <div class="breath-feedback-zone">
+          <div id="breathPromptText" class="breath-instruction-clean">Ready to Begin</div>
+          <div class="breath-timer-pill">
+            <span id="breathTimerSub">Press Start</span>
+            <span style="opacity:0.35;">|</span>
+            <span id="breathLapBadge">Lap 1 of 5</span>
+          </div>
+        </div>
+
+        <div class="breath-controls-row">
+          <button id="breathActionBtn" class="btn-solid" style="flex: 2; padding: 0.85rem;" onclick="BreathEngine.toggle()">Start Breathing</button>
+          <button class="btn-icon-pill" style="flex: 1; justify-content: center; padding: 0.85rem;" onclick="BreathEngine.toggleAudio()" id="breathAudioBtn">🔊 Audio</button>
+          <button class="btn-icon-pill" style="padding: 0.85rem;" onclick="BreathEngine.reset()">↺</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- VIEW 6: COGNITIVE SOUND LAB -->
+    <section id="view-audio" class="page-stage">
+      <div style="margin-bottom: 1.5rem;">
+        <h1 style="font-size: 1.8rem; font-weight: 800;">Focus Sound Lab — Audio Mixer</h1>
+      </div>
+      
+      <div class="instruction-text">
+        <strong>How to use it:</strong> Total silence is highly distracting for the ADHD brain. Play one single noise to block out distractions, or turn on 2 or 3 sounds at the exact same time (like Brown Noise + Chimes) to mix your own perfect focus environment.
+      </div>
+
+      <div class="audio-lab-panel">
+        <div class="audio-track-card" id="card-brown">
+          <div class="audio-info">
+            <h3>🌊 Warm Brown Noise</h3>
+            <p>Deep, low rumble like heavy rain. Blocks out unpredictable background distractions.</p>
+          </div>
+          <div class="audio-controls-group">
+            <input type="range" class="audio-volume-slider" min="0" max="1" step="0.05" value="0.5" 
+                   oninput="AudioStation.setVolume('brown', this.value)" title="Volume">
+            <button class="btn-audio-play" id="btn-play-brown" onclick="AudioStation.toggle('brown')">▶ Play</button>
+          </div>
+        </div>
+
+        <div class="audio-track-card" id="card-pink">
+          <div class="audio-info">
+            <h3>🌸 Balanced Pink Noise</h3>
+            <p>Smooth focus sounds without the high-pitch hiss. Keeps the brain comfortably engaged.</p>
+          </div>
+          <div class="audio-controls-group">
+            <input type="range" class="audio-volume-slider" min="0" max="1" step="0.05" value="0.5" 
+                   oninput="AudioStation.setVolume('pink', this.value)" title="Volume">
+            <button class="btn-audio-play" id="btn-play-pink" onclick="AudioStation.toggle('pink')">▶ Play</button>
+          </div>
+        </div>
+
+        <div class="audio-track-card" id="card-green">
+          <div class="audio-info">
+            <h3>🌿 Nature Green Noise</h3>
+            <p>Gentle nature frequencies. Mimics the soothing rustle of a quiet forest.</p>
+          </div>
+          <div class="audio-controls-group">
+            <input type="range" class="audio-volume-slider" min="0" max="1" step="0.05" value="0.5" 
+                   oninput="AudioStation.setVolume('green', this.value)" title="Volume">
+            <button class="btn-audio-play" id="btn-play-green" onclick="AudioStation.toggle('green')">▶ Play</button>
+          </div>
+        </div>
+
+        <div class="audio-track-card" id="card-white">
+          <div class="audio-info">
+            <h3>☁️ Soft White Noise</h3>
+            <p>Standard static to drown out office chatter or loud roommates.</p>
+          </div>
+          <div class="audio-controls-group">
+            <input type="range" class="audio-volume-slider" min="0" max="1" step="0.05" value="0.5" 
+                   oninput="AudioStation.setVolume('white', this.value)" title="Volume">
+            <button class="btn-audio-play" id="btn-play-white" onclick="AudioStation.toggle('white')">▶ Play</button>
+          </div>
+        </div>
+        
+        <div class="audio-track-card" id="card-chimes">
+          <div class="audio-info">
+            <h3>🔔 Gentle Focus Chimes</h3>
+            <p>Soft, random bells to gently stimulate your brain and keep you awake and engaged.</p>
+          </div>
+          <div class="audio-controls-group">
+            <input type="range" class="audio-volume-slider" min="0" max="1" step="0.05" value="0.5" 
+                   oninput="AudioStation.setVolume('chimes', this.value)" title="Volume">
+            <button class="btn-audio-play" id="btn-play-chimes" onclick="AudioStation.toggle('chimes')">▶ Play</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- VIEW 7: ADHD GUIDE -->
+    <section id="view-insights" class="page-stage">
+      <div style="margin-bottom: 2.5rem;">
+        <h1 style="font-size: 1.8rem; font-weight: 800;">ADHD Guide: How Your Brain Actually Works</h1>
+        <p style="color: var(--text-muted); font-size: 0.95rem;">Simple, practical strategies to manage your ADHD traits and get things done without the guilt.</p>
+      </div>
+
+      <div class="insights-grid">
+        <article class="insight-card">
+          <h2>🚧 Task Paralysis (When You Just Can't Start)</h2>
+          <p>
+            <strong>The Struggle:</strong> You have things to do, but you feel completely frozen. Your brain sees a big to-do list as a massive, unclimbable mountain. Because it struggles to put tasks in order, it gets overwhelmed and just shuts down.
+          </p>
+          <div class="highlight-box">
+            <p><strong>The Solution:</strong> We hide the mountain. The <strong>Now & Next</strong> deck lets you dump all your worries into a pile and shuffle them. By forcing you to look at only exactly <em>one</em> card at a time, you beat decision fatigue. You just have to look at the card in front of you.</p>
+          </div>
+        </article>
+
+        <article class="insight-card">
+          <h2>🕰️ Time Blindness (Why Time Doesn't Feel Real)</h2>
+          <p>
+            <strong>The Struggle:</strong> For the ADHD brain, there are usually only two times: "Now" and "Not Now." Standard digital clocks don't help because numbers don't give you a physical <em>feeling</em> of time passing until a deadline suddenly becomes an emergency.
+          </p>
+          <div class="highlight-box">
+            <p><strong>The Solution:</strong> We turned time into a picture. The <strong>Orbit Clock</strong> shows your whole day as a physical circle broken into 6 blocks. Instead of doing mental math to figure out how much time you have left, you instantly <em>see</em> what phase of the day you are in.</p>
+          </div>
+        </article>
+
+        <article class="insight-card">
+          <h2>🧠 The Dopamine Deficit (Why Total Silence is Distracting)</h2>
+          <p>
+            <strong>The Struggle:</strong> ADHD brains are naturally starved for dopamine (the reward and stimulation chemical). If a room is too quiet, your brain will make its own noise by daydreaming, overthinking, or checking your phone just to feel stimulated.
+          </p>
+          <div class="highlight-box">
+            <p><strong>The Solution:</strong> Feed your brain a steady, gentle hum. Listening to <strong>Warm Brown Noise</strong> in our Sound Lab is like wrapping your brain in a cozy blanket. It gives your mind just enough background stimulation so the rest of your brain can finally focus on your work.</p>
+          </div>
+        </article>
+
+        <article class="insight-card">
+          <h2>🌩️ Sensory Overload (When Everything is Too Much)</h2>
+          <p>
+            <strong>The Struggle:</strong> Sometimes the world is just too loud, too bright, and moving too fast. Your nervous system gets overwhelmed and goes into fight-or-flight mode, making you feel angry, exhausted, or panicked.
+          </p>
+          <div class="highlight-box">
+            <p><strong>The Solution:</strong> Use the <strong>Focus Breathing</strong> tool. When you are overwhelmed, slowing down your exhales sends a literal, physical signal to your brain that you are safe. It hits the emergency brake on sensory overload without requiring any willpower.</p>
+          </div>
+        </article>
+
+        <article class="insight-card">
+          <h2>🔋 Executive Dysfunction & Burnout (The All-or-Nothing Trap)</h2>
+          <p>
+            <strong>The Struggle:</strong> You either hyper-focus on a project for 10 hours straight and forget to eat, or you can't get out of bed at all. There is no in-between. This roller coaster eventually leads to massive, exhausting crashes known as ADHD burnout.
+          </p>
+          <div class="highlight-box">
+            <p><strong>The Solution:</strong> Stop relying on pure willpower. Use the <strong>Focus Timer</strong> to build gentle rhythms. Work for a bit, then let the soft chimes remind you to step away. No scary red alarms, no shame—just a friendly nudge to pace yourself.</p>
+          </div>
+        </article>
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="site-footer">
+    <div class="footer-content">
+      <div>
+        <div class="brand" style="margin-bottom: 0.75rem;">
+          <div class="brand-logo-frame" style="width:32px; height:32px;">
+            <svg class="brand-logo-svg" viewBox="0 0 1000 1000">
+              <rect width="1000" height="1000" fill="#1b7a4b"/>
+              <path d="M 230 400 L 660 240 L 770 310 L 770 610 L 680 620 L 680 500 L 230 670 Z" fill="#0c100e"/>
+              <path d="M 660 240 L 770 310 L 770 610 L 680 620 L 660 550 Z" fill="#ffffff"/>
+              <path d="M 230 670 L 680 500 L 770 610 L 350 750 Z" fill="#ffffff" stroke="#0c100e" stroke-width="12"/>
+              <ellipse cx="370" cy="455" rx="34" ry="34" fill="#ffffff" stroke="#0c100e" stroke-width="12"/>
+              <circle cx="376" cy="455" r="16" fill="#0c100e"/><circle cx="382" cy="449" r="5" fill="#ffffff"/>
+              <ellipse cx="515" cy="415" rx="36" ry="36" fill="#ffffff" stroke="#0c100e" stroke-width="12"/>
+              <circle cx="512" cy="415" r="18" fill="#0c100e"/><circle cx="518" cy="409" r="6" fill="#ffffff"/>
+              <path d="M 340 515 C 330 460, 530 410, 560 480 C 585 540, 680 520, 690 615 C 670 670, 540 655, 400 635 C 330 625, 330 550, 340 515 Z" fill="#ffffff" stroke="#0c100e" stroke-width="12"/>
+              <path d="M 330 515 C 330 570, 370 630, 390 630" fill="none" stroke="#0c100e" stroke-width="12" stroke-linecap="round"/>
+              <path d="M 500 520 C 560 510, 545 560, 500 590" fill="#ffffff" stroke="#0c100e" stroke-width="12" stroke-linecap="round"/>
+              <line x1="500" y1="565" x2="488" y2="605" stroke="#0c100e" stroke-width="10" stroke-linecap="round"/>
+              <path d="M 570 560 C 650 515, 690 535, 680 620 C 680 650, 640 675, 695 650" fill="#ffffff" stroke="#0c100e" stroke-width="12" stroke-linecap="round"/>
+              <rect x="270" y="625" width="60" height="68" rx="8" fill="#ffffff" stroke="#0c100e" stroke-width="10"/>
+              <path d="M 330 640 C 350 640, 350 675, 330 675" fill="none" stroke="#0c100e" stroke-width="10" stroke-linecap="round"/>
+              <polygon points="375,650 495,625 515,675 395,700" fill="#ffffff" stroke="#0c100e" stroke-width="10"/>
+            </svg>
+          </div>
+          <div class="brand-title">Toad Studio</div>
+        </div>
+        <p style="font-size: 0.85rem; color: var(--text-muted); max-width: 280px;">
+          Empowering neurodivergent productivity through spatial design, calm feedback, and zero cognitive bloat.
+        </p>
+      </div>
+
+      <div class="footer-col">
+        <h4>Instruments</h4>
+        <ul>
+          <li><button onclick="NavRouter.navigate('orbit')">Orbit Clock</button></li>
+          <li><button onclick="NavRouter.navigate('deck')">Now & Next</button></li>
+          <li><button onclick="NavRouter.navigate('timer')">Focus Timer</button></li>
+          <li><button onclick="NavRouter.navigate('breath')">Breathing Tool</button></li>
+          <li><button onclick="NavRouter.navigate('audio')">Sound Lab</button></li>
+        </ul>
+      </div>
+
+      <div class="footer-col">
+        <h4>Cognitive Audio</h4>
+        <ul>
+          <li><button onclick="AudioStation.launchFromFooter('brown')">Brown Noise Generator</button></li>
+          <li><button onclick="AudioStation.launchFromFooter('pink')">Balanced Pink Noise</button></li>
+          <li><button onclick="AudioStation.launchFromFooter('green')">Circadian Green Noise</button></li>
+          <li><button onclick="AudioStation.launchFromFooter('white')">Soft White Noise</button></li>
+        </ul>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    function sanitizeHTML(str) {
+      if (!str) return '';
+      const div = document.createElement('div');
+      div.textContent = str;
+      return div.innerHTML;
+    }
+
+    const LocalStore = {
+      get(key, fallback) {
+        try {
+          const item = localStorage.getItem(`toad_${key}`);
+          return item ? JSON.parse(item) : fallback;
+        } catch { return fallback; }
+      },
+      set(key, val) {
+        try { localStorage.setItem(`toad_${key}`, JSON.stringify(val)); }
+        catch (e) { console.error("Storage write error", e); }
+      },
+      remove(key) {
+        try { localStorage.removeItem(`toad_${key}`); } catch(e){}
+      }
+    };
+
+    /* --- TIME PICKER CONTROLLER --- */
+    const ToadTimePicker = {
+      hour: 2,
+      minute: 30,
+      period: 'PM',
+      isOpen: false,
+
+      init() {
+        this.updateDisplay();
+        window.addEventListener('click', (e) => {
+          if (this.isOpen && !document.getElementById('timePickerWrapper')?.contains(e.target)) {
+            this.close();
+          }
+        });
+      },
+      toggle(e) {
+        if (e) e.stopPropagation();
+        this.isOpen ? this.close() : this.open();
+      },
+      open() {
+        this.isOpen = true;
+        document.getElementById('timePopoverMenu')?.classList.add('open');
+      },
+      close() {
+        this.isOpen = false;
+        document.getElementById('timePopoverMenu')?.classList.remove('open');
+      },
+      adjustHour(delta) {
+        this.hour += delta;
+        if (this.hour > 12) this.hour = 1;
+        if (this.hour < 1) this.hour = 12;
+        this.updateDisplay();
+      },
+      adjustMinute(delta) {
+        this.minute += delta;
+        if (this.minute >= 60) this.minute = 0;
+        if (this.minute < 0) this.minute = 55;
+        this.updateDisplay();
+      },
+      setPeriod(p) {
+        this.period = p;
+        this.updateDisplay();
+      },
+      setExact(h, m, p) {
+        this.hour = parseInt(h, 10);
+        this.minute = parseInt(m, 10);
+        this.period = p;
+        this.updateDisplay();
+      },
+      updateDisplay() {
+        const hStr = String(this.hour).padStart(2, '0');
+        const mStr = String(this.minute).padStart(2, '0');
+        
+        const hEl = document.getElementById('pickerHourVal');
+        const mEl = document.getElementById('pickerMinuteVal');
+        const labelEl = document.getElementById('timeTriggerLabel');
+        const amBtn = document.getElementById('pickerAmBtn');
+        const pmBtn = document.getElementById('pickerPmBtn');
+
+        if (hEl) hEl.textContent = hStr;
+        if (mEl) mEl.textContent = mStr;
+        if (labelEl) labelEl.textContent = `${hStr}:${mStr} ${this.period}`;
+
+        if (amBtn && pmBtn) {
+          amBtn.classList.toggle('active', this.period === 'AM');
+          pmBtn.classList.toggle('active', this.period === 'PM');
+        }
+      },
+      get24HString() {
+        let h24 = this.hour;
+        if (this.period === 'PM' && h24 !== 12) h24 += 12;
+        if (this.period === 'AM' && h24 === 12) h24 = 0;
+        return `${String(h24).padStart(2, '0')}:${String(this.minute).padStart(2, '0')}`;
+      }
+    };
+
+    /* --- AUDIO SYNTHESIZER --- */
+    const AudioEngine = {
+      ctx: null,
+      activeNodes: {},
+
+      init() {
+        if (!this.ctx) {
+          const AudioContext = window.AudioContext || window.webkitAudioContext;
+          this.ctx = new AudioContext();
+        }
+        if (this.ctx.state === 'suspended') {
+          this.ctx.resume();
+        }
+      },
+
+      startBrown(volume = 0.5) {
+        this.init();
+        this.stop('brown');
+
+        const bufferSize = 2 * this.ctx.sampleRate;
+        const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+        const data = buffer.getChannelData(0);
+        let lastOut = 0.0;
+
+        for (let i = 0; i < bufferSize; i++) {
+          const white = Math.random() * 2 - 1;
+          data[i] = (lastOut + (0.02 * white)) / 1.02;
+          lastOut = data[i];
+          data[i] *= 3.5;
+        }
+
+        const source = this.ctx.createBufferSource();
+        source.buffer = buffer;
+        source.loop = true;
+
+        const filter = this.ctx.createBiquadFilter();
+        filter.type = 'lowpass';
+        filter.frequency.setValueAtTime(350, this.ctx.currentTime);
+
+        const gainNode = this.ctx.createGain();
+        gainNode.gain.setValueAtTime(volume * 0.4, this.ctx.currentTime);
+
+        source.connect(filter);
+        filter.connect(gainNode);
+        gainNode.connect(this.ctx.destination);
+
+        source.start();
+        this.activeNodes['brown'] = { source, gainNode };
+      },
+
+      startPink(volume = 0.5) {
+        this.init();
+        this.stop('pink');
+
+        const bufferSize = 2 * this.ctx.sampleRate;
+        const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+        const data = buffer.getChannelData(0);
+        let b0 = 0, b1 = 0, b2 = 0, b3 = 0, b4 = 0, b5 = 0, b6 = 0;
+
+        for (let i = 0; i < bufferSize; i++) {
+          const white = Math.random() * 2 - 1;
+          b0 = 0.99886 * b0 + white * 0.0555179;
+          b1 = 0.99332 * b1 + white * 0.0750759;
+          b2 = 0.96900 * b2 + white * 0.1538520;
+          b3 = 0.86650 * b3 + white * 0.3104856;
+          b4 = 0.55000 * b4 + white * 0.5329522;
+          b5 = -0.7616 * b5 - white * 0.0168980;
+          data[i] = (b0 + b1 + b2 + b3 + b4 + b5 + b6 + white * 0.5362) * 0.11;
+          b6 = white * 0.115926;
+        }
+
+        const source = this.ctx.createBufferSource();
+        source.buffer = buffer;
+        source.loop = true;
+
+        const gainNode = this.ctx.createGain();
+        gainNode.gain.setValueAtTime(volume * 0.35, this.ctx.currentTime);
+
+        source.connect(gainNode);
+        gainNode.connect(this.ctx.destination);
+
+        source.start();
+        this.activeNodes['pink'] = { source, gainNode };
+      },
+
+      startGreen(volume = 0.5) {
+        this.init();
+        this.stop('green');
+
+        const bufferSize = 2 * this.ctx.sampleRate;
+        const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+        const data = buffer.getChannelData(0);
+
+        for (let i = 0; i < bufferSize; i++) {
+          data[i] = (Math.random() * 2 - 1) * 0.35;
+        }
+
+        const source = this.ctx.createBufferSource();
+        source.buffer = buffer;
+        source.loop = true;
+
+        const filter = this.ctx.createBiquadFilter();
+        filter.type = 'bandpass';
+        filter.frequency.setValueAtTime(500, this.ctx.currentTime);
+        filter.Q.setValueAtTime(0.85, this.ctx.currentTime);
+
+        const gainNode = this.ctx.createGain();
+        gainNode.gain.setValueAtTime(volume * 0.4, this.ctx.currentTime);
+
+        source.connect(filter);
+        filter.connect(gainNode);
+        gainNode.connect(this.ctx.destination);
+
+        source.start();
+        this.activeNodes['green'] = { source, gainNode };
+      },
+
+      startWhite(volume = 0.5) {
+        this.init();
+        this.stop('white');
+
+        const bufferSize = 2 * this.ctx.sampleRate;
+        const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+        const data = buffer.getChannelData(0);
+
+        for (let i = 0; i < bufferSize; i++) {
+          data[i] = (Math.random() * 2 - 1) * 0.25;
+        }
+
+        const source = this.ctx.createBufferSource();
+        source.buffer = buffer;
+        source.loop = true;
+
+        const filter = this.ctx.createBiquadFilter();
+        filter.type = 'lowpass';
+        filter.frequency.setValueAtTime(4800, this.ctx.currentTime);
+
+        const gainNode = this.ctx.createGain();
+        gainNode.gain.setValueAtTime(volume * 0.25, this.ctx.currentTime);
+
+        source.connect(filter);
+        filter.connect(gainNode);
+        gainNode.connect(this.ctx.destination);
+
+        source.start();
+        this.activeNodes['white'] = { source, gainNode };
+      },
+
+      startChimes(volume = 0.5) {
+        this.init();
+        this.stop('chimes');
+
+        const chords = [261.63, 329.63, 392.00, 523.25, 659.25];
+        const playBell = () => {
+          if (!this.activeNodes['chimes']) return;
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          const note = chords[Math.floor(Math.random() * chords.length)];
+
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(note, this.ctx.currentTime);
+
+          gain.gain.setValueAtTime(0.001, this.ctx.currentTime);
+          gain.gain.linearRampToValueAtTime(volume * 0.12, this.ctx.currentTime + 0.1);
+          gain.gain.exponentialRampToValueAtTime(0.0001, this.ctx.currentTime + 2.8);
+
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+
+          osc.start();
+          osc.stop(this.ctx.currentTime + 2.8);
+        };
+
+        playBell();
+        const interval = setInterval(playBell, 3200);
+        this.activeNodes['chimes'] = { interval };
+      },
+
+      playAcousticBreath(phaseType, duration) {
+        this.init();
+        this.stop('breath');
+
+        if (phaseType === 'in' || phaseType === 'in2' || phaseType === 'hold') {
+          const baseFreq = phaseType === 'in2' ? 144.0 : 136.1;
+          const harmonics = [1, 2.01, 3.02];
+          const gains = [0.08, 0.04, 0.02];
+
+          const oscNodes = [];
+          const masterGain = this.ctx.createGain();
+          const filter = this.ctx.createBiquadFilter();
+          filter.type = 'lowpass';
+          filter.frequency.setValueAtTime(450, this.ctx.currentTime);
+
+          if (phaseType === 'in' || phaseType === 'in2') {
+            masterGain.gain.setValueAtTime(0.001, this.ctx.currentTime);
+            masterGain.gain.linearRampToValueAtTime(0.14, this.ctx.currentTime + (duration * 0.7));
+            masterGain.gain.linearRampToValueAtTime(0.10, this.ctx.currentTime + duration);
+          } else {
+            masterGain.gain.setValueAtTime(0.09, this.ctx.currentTime);
+          }
+
+          harmonics.forEach((h, idx) => {
+            const osc = this.ctx.createOscillator();
+            const hGain = this.ctx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(baseFreq * h, this.ctx.currentTime);
+            hGain.gain.setValueAtTime(gains[idx], this.ctx.currentTime);
+
+            osc.connect(hGain);
+            hGain.connect(filter);
+            osc.start();
+            osc.stop(this.ctx.currentTime + duration);
+            oscNodes.push(osc);
+          });
+
+          filter.connect(masterGain);
+          masterGain.connect(this.ctx.destination);
+          this.activeNodes['breath'] = { oscNodes, gainNode: masterGain };
+
+        } else if (phaseType === 'out') {
+          const bufferSize = 2 * this.ctx.sampleRate;
+          const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+          const data = buffer.getChannelData(0);
+          let b0 = 0, b1 = 0, b2 = 0;
+
+          for (let i = 0; i < bufferSize; i++) {
+            const white = Math.random() * 2 - 1;
+            b0 = 0.99886 * b0 + white * 0.0555179;
+            b1 = 0.99332 * b1 + white * 0.0750759;
+            b2 = 0.96900 * b2 + white * 0.1538520;
+            data[i] = (b0 + b1 + b2 + white * 0.5362) * 0.18;
+          }
+
+          const source = this.ctx.createBufferSource();
+          source.buffer = buffer;
+          source.loop = true;
+
+          const filter = this.ctx.createBiquadFilter();
+          filter.type = 'lowpass';
+          filter.frequency.setValueAtTime(320, this.ctx.currentTime);
+          filter.frequency.exponentialRampToValueAtTime(90, this.ctx.currentTime + duration);
+
+          const gainNode = this.ctx.createGain();
+          gainNode.gain.setValueAtTime(0.16, this.ctx.currentTime);
+          gainNode.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + duration);
+
+          source.connect(filter);
+          filter.connect(gainNode);
+          gainNode.connect(this.ctx.destination);
+
+          source.start();
+          source.stop(this.ctx.currentTime + duration);
+          this.activeNodes['breath'] = { source, gainNode };
+        }
+      },
+
+      setTrackVolume(key, volume) {
+        if (this.activeNodes[key] && this.activeNodes[key].gainNode) {
+          const factor = key === 'brown' ? 0.4 : key === 'pink' ? 0.35 : 0.3;
+          this.activeNodes[key].gainNode.gain.setValueAtTime(volume * factor, this.ctx.currentTime);
+        }
+      },
+
+      stop(key) {
+        if (this.activeNodes[key]) {
+          if (this.activeNodes[key].source) {
+            try { this.activeNodes[key].source.stop(); } catch(e){}
+          }
+          if (this.activeNodes[key].oscNodes) {
+            this.activeNodes[key].oscNodes.forEach(o => { try { o.stop(); } catch(e){} });
+          }
+          if (this.activeNodes[key].interval) {
+            clearInterval(this.activeNodes[key].interval);
+          }
+          delete this.activeNodes[key];
+        }
+      }
+    };
+
+    /* --- BREATHING ENGINE --- */
+    const BreathEngine = {
+      protocols: {
+        unfreeze: {
+          name: "Quick Calm Reset",
+          phases: [
+            { text: "Inhale Gently...", dur: 3, type: "in", scale: 1.05 },
+            { text: "Top-Up Inhale!", dur: 1, type: "in2", scale: 1.25 },
+            { text: "Exhale Slowly...", dur: 7, type: "out", scale: 0.65 }
+          ]
+        },
+        box: {
+          name: "Box Breathing",
+          phases: [
+            { text: "Inhale Slowly...", dur: 4, type: "in", scale: 1.15 },
+            { text: "Hold Softly...", dur: 4, type: "hold", scale: 1.15 },
+            { text: "Exhale Fully...", dur: 4, type: "out", scale: 0.65 },
+            { text: "Hold Empty...", dur: 4, type: "hold", scale: 0.65 }
+          ]
+        },
+        reset: {
+          name: "Gentle Reset",
+          phases: [
+            { text: "Inhale...", dur: 4, type: "in", scale: 1.15 },
+            { text: "Exhale...", dur: 6, type: "out", scale: 0.65 }
+          ]
+        },
+        coherence: {
+          name: "Deep Relaxation",
+          phases: [
+            { text: "Inhale Smoothly...", dur: 5.5, type: "in", scale: 1.2 },
+            { text: "Exhale Smoothly...", dur: 5.5, type: "out", scale: 0.65 }
+          ]
+        }
+      },
+      currentProtocolKey: "unfreeze",
+      totalLaps: 5,
+      currentLap: 1,
+      currentPhaseIdx: 0,
+      isRunning: false,
+      audioEnabled: true,
+      phaseTimeout: null,
+      secondInterval: null,
+      secondsLeftInPhase: 0,
+
+      init() {
+        this.updateUI();
+      },
+      setProtocol(key, btn) {
+        this.reset();
+        this.currentProtocolKey = key;
+        document.querySelectorAll('.btn-protocol-card').forEach(b => b.classList.remove('active'));
+        if (btn) btn.classList.add('active');
+        this.updateUI();
+      },
+      toggleAudio() {
+        this.audioEnabled = !this.audioEnabled;
+        const btn = document.getElementById('breathAudioBtn');
+        if (btn) btn.textContent = this.audioEnabled ? '🔊 Audio' : '🔇 Muted';
+        if (!this.audioEnabled) AudioEngine.stop('breath');
+      },
+      toggle() {
+        this.isRunning ? this.pause() : this.start();
+      },
+      start() {
+        this.isRunning = true;
+        const btn = document.getElementById('breathActionBtn');
+        if (btn) btn.textContent = 'Pause Breathing';
+        this.runNextPhase();
+      },
+      pause() {
+        this.isRunning = false;
+        clearTimeout(this.phaseTimeout);
+        clearInterval(this.secondInterval);
+        AudioEngine.stop('breath');
+        const btn = document.getElementById('breathActionBtn');
+        if (btn) btn.textContent = 'Resume';
+      },
+      reset() {
+        this.pause();
+        this.currentLap = 1;
+        this.currentPhaseIdx = 0;
+        const btn = document.getElementById('breathActionBtn');
+        if (btn) btn.textContent = 'Start Breathing';
+        this.updateUI();
+      },
+      runNextPhase() {
+        if (!this.isRunning) return;
+
+        const proto = this.protocols[this.currentProtocolKey];
+        const phase = proto.phases[this.currentPhaseIdx];
+
+        const circle = document.getElementById('breathCircle');
+        const glow = document.getElementById('breathGlow');
+        if (circle) {
+          circle.style.transition = `transform ${phase.dur}s cubic-bezier(0.4, 0, 0.2, 1)`;
+          circle.style.transform = `scale(${phase.scale})`;
+        }
+        if (glow) {
+          glow.style.transform = `scale(${phase.scale * 1.15})`;
+          glow.style.opacity = phase.type.startsWith('in') ? '0.8' : '0.35';
+        }
+
+        if (this.audioEnabled) {
+          AudioEngine.playAcousticBreath(phase.type, phase.dur);
+        }
+
+        document.getElementById('breathPromptText').textContent = phase.text;
+        this.secondsLeftInPhase = Math.ceil(phase.dur);
+        document.getElementById('breathTimerSub').textContent = `${this.secondsLeftInPhase}s remaining`;
+
+        clearInterval(this.secondInterval);
+        this.secondInterval = setInterval(() => {
+          this.secondsLeftInPhase--;
+          if (this.secondsLeftInPhase > 0) {
+            document.getElementById('breathTimerSub').textContent = `${this.secondsLeftInPhase}s remaining`;
+          }
+        }, 1000);
+
+        this.phaseTimeout = setTimeout(() => {
+          this.currentPhaseIdx++;
+          if (this.currentPhaseIdx >= proto.phases.length) {
+            this.currentPhaseIdx = 0;
+            this.currentLap++;
+            if (this.currentLap > this.totalLaps) {
+              this.handleComplete();
+              return;
+            }
+          }
+          this.updateUI();
+          this.runNextPhase();
+        }, phase.dur * 1000);
+      },
+      handleComplete() {
+        this.reset();
+        document.getElementById('breathPromptText').textContent = "Calm Restored ✨";
+        document.getElementById('breathTimerSub').textContent = "Session Complete";
+        if (this.audioEnabled) {
+          AudioEngine.startChimes(0.8);
+          setTimeout(() => AudioEngine.stop('chimes'), 4000);
+        }
+      },
+      updateUI() {
+        document.getElementById('breathLapBadge').textContent = `Lap ${this.currentLap} of ${this.totalLaps}`;
+        if (!this.isRunning) {
+          const proto = this.protocols[this.currentProtocolKey];
+          document.getElementById('breathPromptText').textContent = `Ready for ${proto.name}`;
+          document.getElementById('breathTimerSub').textContent = "Press Start";
+          const circle = document.getElementById('breathCircle');
+          if (circle) circle.style.transform = 'scale(0.65)';
+        }
+      }
+    };
+
+    /* --- SOUND LAB CONTROLLER --- */
+    const AudioStation = {
+      states: { brown: false, pink: false, green: false, white: false, chimes: false },
+
+      toggle(trackKey) {
+        AudioEngine.init();
+        this.states[trackKey] = !this.states[trackKey];
+        const btn = document.getElementById(`btn-play-${trackKey}`);
+        const card = document.getElementById(`card-${trackKey}`);
+
+        if (this.states[trackKey]) {
+          if (trackKey === 'brown') AudioEngine.startBrown();
+          else if (trackKey === 'pink') AudioEngine.startPink();
+          else if (trackKey === 'green') AudioEngine.startGreen();
+          else if (trackKey === 'white') AudioEngine.startWhite();
+          else if (trackKey === 'chimes') AudioEngine.startChimes();
+
+          if (btn) { btn.textContent = '⏸ Pause'; btn.classList.add('active'); }
+          if (card) card.classList.add('playing');
+        } else {
+          AudioEngine.stop(trackKey);
+          if (btn) { btn.textContent = '▶ Play'; btn.classList.remove('active'); }
+          if (card) card.classList.remove('playing');
+        }
+      },
+      setVolume(trackKey, val) {
+        AudioEngine.setTrackVolume(trackKey, parseFloat(val));
+      },
+      launchFromFooter(trackKey) {
+        NavRouter.navigate('audio');
+        if (!this.states[trackKey]) {
+          this.toggle(trackKey);
+        }
+      }
+    };
+
+    /* --- THEME CONTROLLER --- */
+    const ThemeSync = {
+      init() {
+        const saved = LocalStore.get('theme', null);
+        if (saved) document.documentElement.setAttribute('data-theme', saved);
+      },
+      toggleTheme() {
+        const cur = document.documentElement.getAttribute('data-theme') || 'system';
+        const next = cur === 'dark' ? 'light' : 'dark';
+        document.documentElement.setAttribute('data-theme', next);
+        LocalStore.set('theme', next);
+      }
+    };
+
+    /* --- SPA ROUTER --- */
+    const NavRouter = {
+      currentPage: 'home',
+      navigate(tabId) {
+        this.currentPage = tabId;
+        document.querySelectorAll('.page-stage').forEach(el => el.classList.remove('active'));
+        document.querySelectorAll('.nav-tab').forEach(el => el.classList.remove('active'));
+
+        const stage = document.getElementById(`view-${tabId}`);
+        const tab = document.querySelector(`.nav-tab[data-tab="${tabId}"]`);
+        if (stage) stage.classList.add('active');
+        if (tab) tab.classList.add('active');
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+    };
+
+    /* --- ORBIT CLOCK ENGINE (SPATIAL 6-SLOT TIME REWRITE) --- */
+    const OrbitEngine = {
+      lastTriggeredTime: null,
+      anchors: LocalStore.get('anchors', [
+        { id: 1, text: "Morning Check-in", time: "09:30" },
+        { id: 2, text: "Focus Sprint", time: "14:30" }
+      ]),
+      timeBlocks: [
+        { start: 5, end: 9, color: '#9eb3c2', icon: '🌅', label: 'Dawn & Planning' },
+        { start: 9, end: 13, color: '#e8c382', icon: '☀️', label: 'Morning Focus' },
+        { start: 13, end: 17, color: '#e09f72', icon: '🌤️', label: 'Afternoon Push' },
+        { start: 17, end: 19.5, color: '#c28b99', icon: '🌇', label: 'Evening Transition' },
+        { start: 19.5, end: 22, color: '#8a7b9e', icon: '🕯️', label: 'Wind Down' },
+        { start: 22, end: 24, color: '#5d7385', icon: '🌙', label: 'Night Calm' }
+      ],
+
+      init() {
+        this.renderSlots();
+        this.tick();
+        setInterval(() => this.tick(), 1000);
+        this.renderAnchors();
+      },
+
+      renderSlots() {
+        const group = document.getElementById('orbitSlotsGroup');
+        if(!group) return;
+        group.innerHTML = '';
+        
+        for (let i = 0; i < 6; i++) {
+          let b = this.timeBlocks[i];
+          let f1 = (b.start - 5) / 19;
+          let f2 = (b.end - 5) / 19;
+          
+          let a1 = Math.PI - (f1 * Math.PI) - 0.015;
+          let a2 = Math.PI - (f2 * Math.PI) + 0.015;
+          
+          if(i === 0) a1 = Math.PI; 
+          if(i === 5) a2 = 0; 
+
+          let x1 = 200 + 160 * Math.cos(a1);
+          let y1 = 200 - 160 * Math.sin(a1);
+          let x2 = 200 + 160 * Math.cos(a2);
+          let y2 = 200 - 160 * Math.sin(a2);
+
+          const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+          path.setAttribute('d', `M ${x1} ${y1} A 160 160 0 0 1 ${x2} ${y2}`);
+          path.setAttribute('fill', 'none');
+          path.setAttribute('stroke-width', '24');
+          path.setAttribute('stroke-linecap', 'round');
+          path.setAttribute('class', 'time-slot-arc');
+          path.id = `time-slot-${i}`;
+
+          group.appendChild(path);
+        }
+      },
+
+      tick() {
+        const now = new Date();
+        const hrs = now.getHours();
+        const mins = now.getMinutes();
+        const secs = now.getSeconds();
+
+        const timeStr = `${String(hrs).padStart(2, '0')}:${String(mins).padStart(2, '0')}`;
+        const clockEl = document.getElementById('orbitDigitalClock');
+        if (clockEl) clockEl.textContent = timeStr;
+
+        const activeAnchor = this.anchors.find(a => a.time === timeStr);
+        if (activeAnchor && this.lastTriggeredTime !== timeStr) {
+          this.lastTriggeredTime = timeStr;
+          this.fireAnchorAlarm(activeAnchor);
+        }
+
+        const startSecs = 5 * 3600;
+        const endSecs = 24 * 3600; 
+        const totalDuration = endSecs - startSecs;
+
+        let currentSecs = (hrs * 3600) + (mins * 60) + secs;
+        if (currentSecs < startSecs) currentSecs = startSecs; 
+        
+        let frac = (currentSecs - startSecs) / totalDuration;
+        if (frac < 0) frac = 0;
+        if (frac > 1) frac = 1;
+
+        const currentDecTime = hrs + (mins / 60) + (secs / 3600);
+        let currentSlotIndex = 0;
+        
+        for (let i = 0; i < 6; i++) {
+          const path = document.getElementById(`time-slot-${i}`);
+          if (path) {
+            if (currentDecTime >= this.timeBlocks[i].start && currentDecTime < this.timeBlocks[i].end) {
+              currentSlotIndex = i;
+              path.style.stroke = this.timeBlocks[i].color;
+              path.style.opacity = '1';
+              path.style.filter = `drop-shadow(0 0 6px ${this.timeBlocks[i].color}80)`;
+            } else {
+              path.style.stroke = 'var(--bg-subtle)';
+              path.style.opacity = '0.25';
+              path.style.filter = 'none';
+            }
+          }
+        }
+
+        const iconEl = document.getElementById('orbitCelestialIcon');
+        const labelEl = document.getElementById('orbitPhaseLabel');
+        
+        if (labelEl && labelEl.style.animation === '') {
+          labelEl.textContent = this.timeBlocks[currentSlotIndex].label || "Resting Phase";
+          if (iconEl) iconEl.textContent = this.timeBlocks[currentSlotIndex].icon || "☀️";
+        }
+
+        const angleRad = Math.PI - (frac * Math.PI);
+        const sunX = 200 + 160 * Math.cos(angleRad);
+        const sunY = 200 - 160 * Math.sin(angleRad);
+
+        const sunNode = document.getElementById('orbitSunNode');
+        if (sunNode) {
+          sunNode.setAttribute('cx', sunX.toFixed(2));
+          sunNode.setAttribute('cy', sunY.toFixed(2));
+        }
+      },
+
+      fireAnchorAlarm(anchor) {
+        AudioEngine.init();
+        AudioEngine.startChimes(0.8);
+        
+        const label = document.getElementById('orbitPhaseLabel');
+        const icon = document.getElementById('orbitCelestialIcon');
+        
+        const origText = label.textContent;
+        const origBg = label.style.background;
+        const origColor = label.style.color;
+        const origIcon = icon.textContent;
+        
+        label.innerHTML = `🔔 TIME FOR: ${sanitizeHTML(anchor.text).toUpperCase()}`;
+        label.style.background = 'var(--accent-timer)';
+        label.style.color = '#fff';
+        label.style.animation = 'pulse-alarm 1s infinite';
+        icon.textContent = '🚨';
+        
+        setTimeout(() => {
+          AudioEngine.stop('chimes');
+          label.innerHTML = origText;
+          label.style.background = origBg;
+          label.style.color = origColor;
+          label.style.animation = '';
+          icon.textContent = origIcon;
+        }, 6000);
+      },
+
+      toggleFullscreen() {
+        const container = document.querySelector('.orbit-container');
+        if (!document.fullscreenElement) {
+          container.requestFullscreen().catch(() => {});
+        } else {
+          document.exitFullscreen();
+        }
+      },
+
+      addAnchor(e) {
+        e.preventDefault();
+        const input = document.getElementById('orbitInput');
+        const text = input.value.trim();
+        const time = ToadTimePicker.get24HString();
+        if (!text) return;
+
+        this.anchors.push({ id: Date.now(), text, time });
+        LocalStore.set('anchors', this.anchors);
+        input.value = '';
+        this.renderAnchors();
+      },
+
+      removeAnchor(id) {
+        this.anchors = this.anchors.filter(a => a.id !== id);
+        LocalStore.set('anchors', this.anchors);
+        this.renderAnchors();
+      },
+
+      renderAnchors() {
+        const list = document.getElementById('orbitAnchorsList');
+        const nodeGroup = document.getElementById('orbitAnchorNodes');
+        if (list) list.innerHTML = '';
+        if (nodeGroup) nodeGroup.innerHTML = '';
+
+        const startSecs = 5 * 3600;
+        const endSecs = 24 * 3600; 
+        const totalDuration = endSecs - startSecs;
+
+        this.anchors.forEach(a => {
+          if (list) {
+            const row = document.createElement('div');
+            row.className = 'anchor-item';
+            row.innerHTML = `
+              <span>📍 <strong>${sanitizeHTML(a.text)}</strong> <small style="color:var(--text-faint); margin-left:6px;">(${a.time})</small></span>
+              <button onclick="OrbitEngine.removeAnchor(${a.id})" style="color:var(--text-faint); font-weight:bold;">✕</button>
+            `;
+            list.appendChild(row);
+          }
+
+          if (nodeGroup) {
+            const [tH, tM] = a.time.split(':').map(Number);
+            const anchorSecs = (tH * 3600) + (tM * 60);
+            
+            let aFrac = (anchorSecs - startSecs) / totalDuration;
+            if (aFrac < 0) aFrac = 0;
+            if (aFrac > 1) aFrac = 1;
+
+            const angleRad = Math.PI - (aFrac * Math.PI);
+            const nx = 200 + 160 * Math.cos(angleRad);
+            const ny = 200 - 160 * Math.sin(angleRad);
+
+            const circle = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+            circle.setAttribute('cx', nx.toFixed(2));
+            circle.setAttribute('cy', ny.toFixed(2));
+            circle.setAttribute('r', '6');
+            circle.setAttribute('fill', 'var(--accent-timer)');
+            circle.setAttribute('stroke', 'var(--bg-surface)');
+            circle.setAttribute('stroke-width', '2');
+            
+            const title = document.createElementNS('http://www.w3.org/2000/svg', 'title');
+            title.textContent = `${a.text} (${a.time})`;
+            circle.appendChild(title);
+            nodeGroup.appendChild(circle);
+          }
+        });
+      }
+    };
+
+    /* --- NOW & NEXT ENGINE --- */
+    const DeckEngine = {
+      deck: LocalStore.get('deck', [
+        { id: 1, title: "Open notebook and write today's goal", steps: ["Take the first physical 2-minute starter step"] },
+        { id: 2, title: "Review unread emails for 10 minutes", steps: ["Take the first physical 2-minute starter step"] },
+        { id: 3, title: "Test audio mixer sounds", steps: ["Take the first physical 2-minute starter step"] }
+      ]),
+      isDrawerOpen: false,
+
+      init() {
+        this.render();
+        this.bindHotkeys();
+      },
+      bindHotkeys() {
+        window.addEventListener('keydown', (e) => {
+          if (e.code === 'Space' && NavRouter.currentPage === 'deck' && document.activeElement.tagName !== 'INPUT' && !document.activeElement.isContentEditable) {
+            e.preventDefault();
+            this.completeActive();
+          }
+          if (e.key === 's' && NavRouter.currentPage === 'deck' && document.activeElement.tagName !== 'INPUT' && !document.activeElement.isContentEditable) {
+            e.preventDefault();
+            this.shuffle();
+          }
+        });
+      },
+      addTask(e) {
+        e.preventDefault();
+        const input = document.getElementById('deckNewInput');
+        const val = input.value.trim();
+        if (!val) return;
+
+        this.deck.push({
+          id: Date.now(),
+          title: val,
+          steps: ["Take the first physical 2-minute starter step"]
+        });
+
+        LocalStore.set('deck', this.deck);
+        input.value = '';
+        this.render();
+      },
+      completeActive() {
+        if (this.deck.length === 0) return;
+        this.deck.shift();
+        LocalStore.set('deck', this.deck);
+        this.render();
+      },
+      shuffle() {
+        if (this.deck.length <= 1) return;
+        for (let i = this.deck.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [this.deck[i], this.deck[j]] = [this.deck[j], this.deck[i]];
+        }
+        LocalStore.set('deck', this.deck);
+        this.render();
+      },
+      updateActiveTitle(newTitle) {
+        if (this.deck.length > 0 && newTitle.trim()) {
+          this.deck[0].title = newTitle.trim();
+          LocalStore.set('deck', this.deck);
+        }
+      },
+      toggleDrawer() {
+        this.isDrawerOpen = !this.isDrawerOpen;
+        const drawer = document.getElementById('deckDrawer');
+        const arrow = document.getElementById('drawerArrow');
+        if (this.isDrawerOpen) {
+          drawer.classList.add('open');
+          arrow.textContent = '▲';
+        } else {
+          drawer.classList.remove('open');
+          arrow.textContent = '▼';
+        }
+      },
+      render() {
+        const titleEl = document.getElementById('activeTaskTitle');
+        const stepsEl = document.getElementById('microStepsContainer');
+        const countEl = document.getElementById('deckCounter');
+        const drawerText = document.getElementById('drawerStatusText');
+        const drawer = document.getElementById('deckDrawer');
+        const doneBtn = document.getElementById('deckDoneBtn');
+        const shuffleBtn = document.getElementById('deckShuffleBtn');
+
+        if (this.deck.length === 0) {
+          titleEl.textContent = "All Clear — Headspace Restored";
+          titleEl.removeAttribute('contenteditable');
+          stepsEl.innerHTML = '<span style="color:var(--text-muted); font-size:0.9rem;">Queue a new task below when you are ready.</span>';
+          countEl.textContent = "0 Tasks";
+          drawerText.textContent = "Stack Empty";
+          drawer.innerHTML = '';
+
+          doneBtn.disabled = true;
+          shuffleBtn.disabled = true;
+          return;
+        }
+
+        titleEl.setAttribute('contenteditable', 'true');
+        doneBtn.disabled = false;
+        shuffleBtn.disabled = this.deck.length <= 1;
+
+        const active = this.deck[0];
+        titleEl.textContent = active.title;
+        countEl.textContent = `Card 1 of ${this.deck.length}`;
+        drawerText.textContent = `📂 View Full Stack (${this.deck.length - 1} hidden)`;
+
+        stepsEl.innerHTML = '';
+        active.steps.forEach(s => {
+          const row = document.createElement('div');
+          row.className = 'step-item';
+          row.innerHTML = `<input type="checkbox" class="step-check"> <span>${sanitizeHTML(s)}</span>`;
+          stepsEl.appendChild(row);
+        });
+
+        drawer.innerHTML = '';
+        this.deck.forEach((t, i) => {
+          const row = document.createElement('div');
+          row.className = 'drawer-task-row';
+          row.innerHTML = `
+            <span><strong>#${i + 1}</strong> ${sanitizeHTML(t.title)}</span>
+            <span style="color:var(--text-faint); font-size:0.75rem;">${i === 0 ? 'Active' : 'In Stack'}</span>
+          `;
+          drawer.appendChild(row);
+        });
+      }
+    };
+
+    /* --- FOCUS TIMER ENGINE --- */
+    const FocusEngine = {
+      focusMins: 50,
+      breakMins: 10,
+      mode: 'focus',
+      remainingSecs: 50 * 60,
+      targetEndTime: null,
+      timerId: null,
+      selectedNoise: LocalStore.get('focus_noise', 'brown'),
+
+      init() {
+        this.highlightNoiseBtn();
+        this.updateUI();
+      },
+      setRatio(f, b, btn) {
+        this.pause();
+        this.focusMins = f;
+        this.breakMins = b;
+        this.mode = 'focus';
+        this.remainingSecs = f * 60;
+
+        document.querySelectorAll('.btn-mode-pill').forEach(p => p.classList.remove('active', 'break-active'));
+        if (btn) btn.classList.add('active');
+        this.updateUI();
+      },
+      setNoise(noiseType, btn) {
+        this.selectedNoise = noiseType;
+        LocalStore.set('focus_noise', noiseType);
+        this.highlightNoiseBtn();
+
+        if (this.timerId && this.mode === 'focus') {
+          this.stopAllFocusNoises();
+          this.playActiveNoise();
+        }
+      },
+      highlightNoiseBtn() {
+        document.querySelectorAll('.btn-noise-chip').forEach(b => {
+          b.classList.toggle('selected', b.getAttribute('data-noise') === this.selectedNoise);
+        });
+        const labelMap = { brown: '🌊 Warm Brown Noise', pink: '🌸 Balanced Pink Noise', green: '🌿 Nature Green Noise', white: '☁️ Soft White Noise', none: '🔇 Silent Mode' };
+        const tag = document.getElementById('activeNoiseTag');
+        if (tag) tag.textContent = labelMap[this.selectedNoise] || 'Brown Noise';
+      },
+      playActiveNoise() {
+        AudioEngine.init();
+        if (this.selectedNoise === 'brown') AudioEngine.startBrown();
+        else if (this.selectedNoise === 'pink') AudioEngine.startPink();
+        else if (this.selectedNoise === 'green') AudioEngine.startGreen();
+        else if (this.selectedNoise === 'white') AudioEngine.startWhite();
+      },
+      stopAllFocusNoises() {
+        AudioEngine.stop('brown'); AudioEngine.stop('pink'); AudioEngine.stop('green'); AudioEngine.stop('white');
+      },
+      toggle() {
+        this.timerId ? this.pause() : this.start();
+      },
+      start() {
+        const btn = document.getElementById('timerToggleBtn');
+        btn.textContent = 'Pause';
+        
+        if (this.mode === 'focus') this.playActiveNoise();
+        else AudioEngine.startChimes(0.8);
+
+        this.targetEndTime = Date.now() + (this.remainingSecs * 1000);
+        
+        this.timerId = setInterval(() => {
+          const now = Date.now();
+          this.remainingSecs = Math.round((this.targetEndTime - now) / 1000);
+          
+          if (this.remainingSecs > 0) {
+            this.updateUI();
+          } else {
+            this.handleIntervalComplete();
+          }
+        }, 1000);
+      },
+      pause() {
+        clearInterval(this.timerId);
+        this.timerId = null;
+        this.stopAllFocusNoises();
+        AudioEngine.stop('chimes');
+
+        const btn = document.getElementById('timerToggleBtn');
+        if (btn) btn.textContent = 'Resume';
+      },
+      reset() {
+        this.pause();
+        this.remainingSecs = (this.mode === 'focus' ? this.focusMins : this.breakMins) * 60;
+        const btn = document.getElementById('timerToggleBtn');
+        if(btn) btn.textContent = 'Start Flow';
+        this.updateUI();
+      },
+      handleIntervalComplete() {
+        this.pause();
+        if (this.mode === 'focus') {
+          this.mode = 'break';
+          this.remainingSecs = this.breakMins * 60;
+        } else {
+          this.mode = 'focus';
+          this.remainingSecs = this.focusMins * 60;
+        }
+        this.updateUI();
+        this.start();
+      },
+      updateUI() {
+        const m = String(Math.max(0, Math.floor(this.remainingSecs / 60))).padStart(2, '0');
+        const s = String(Math.max(0, this.remainingSecs % 60)).padStart(2, '0');
+        document.getElementById('timerDisplay').textContent = `${m}:${s}`;
+
+        const indicator = document.getElementById('timerModeIndicator');
+        if (this.mode === 'focus') {
+          indicator.textContent = `Focus Session (${this.focusMins}m)`;
+          indicator.className = 'timer-state-indicator';
+        } else {
+          indicator.textContent = `Restorative Break (${this.breakMins}m)`;
+          indicator.className = 'timer-state-indicator break';
+        }
+      }
+    };
+
+    /* --- PRINCIPLE MODAL --- */
+    const PrincipleModal = {
+      data: {
+        alarms: {
+          icon: '🛡️',
+          title: 'No Red Alarms or Overdue Shaming',
+          desc: 'Traditional task tools use exclamation marks, aggressive red overdue states, and nagging popups. For ADHD individuals, this immediately triggers emotional distress, task paralysis, and avoidance.',
+          takeaway: 'Toad Studio treats every unfinished task neutrally as either "Now" or "In Deck", with no overdue flags or guilt-inducing badges.'
+        },
+        spatial: {
+          icon: '🧭',
+          title: 'Spatial Time vs. Abstract Digits',
+          desc: 'Reading digital clocks (e.g. 15:45) requires high-order semantic decoding. Time blindness causes numbers to feel disconnected from reality until a deadline turns into a crisis.',
+          takeaway: 'The Orbit Dial represents the day as physical radial geography, allowing the visual cortex to gauge elapsed and remaining time in a fraction of a second.'
+        },
+        local: {
+          icon: '⚡',
+          title: 'Local-First Architecture',
+          desc: 'Loading delays and clunky server hops disrupt fragile focus states. When inspiration strikes or tasks need capture, friction must be near zero.',
+          takeaway: 'All cards, anchors, and sound synthesis run directly in the browser with local persistence for instantaneous speed.'
+        }
+      },
+      open(key) {
+        const item = this.data[key];
+        if (!item) return;
+        document.getElementById('principleIcon').textContent = item.icon;
+        document.getElementById('principleTitle').textContent = item.title;
+        document.getElementById('principleDesc').textContent = item.desc;
+        document.getElementById('principleTakeaway').textContent = item.takeaway;
+        document.getElementById('principleModal').classList.add('open');
+      },
+      close() {
+        document.getElementById('principleModal').classList.remove('open');
+      }
+    };
+
+    /* --- INITIALIZATION BOOTSTRAP --- */
+    document.addEventListener('DOMContentLoaded', () => {
+      ThemeSync.init();
+      ToadTimePicker.init();
+      OrbitEngine.init();
+      DeckEngine.init();
+      FocusEngine.init();
+      BreathEngine.init();
+    });
+  </script>
+</body>
+</html>
